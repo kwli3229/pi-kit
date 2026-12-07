@@ -1,0 +1,37 @@
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+export interface CommandContext {
+  ui: {
+    notify(message: string, level?: "info" | "error" | "warning"): void;
+  };
+}
+
+export interface CommandSpec {
+  name: string;
+  description: string;
+  /** Argument completions; return null for "no matches". */
+  complete?: (prefix: string) => Promise<Array<{ value: string; label: string }> | null>;
+  handler: (args: string, ctx: CommandContext) => Promise<void>;
+}
+
+type Registerable = Parameters<ExtensionAPI["registerCommand"]>[1];
+
+/**
+ * Register one command, normalising argument whitespace and turning a thrown error into a
+ * notification. A command that explodes should report itself, not break registration of
+ * the commands loaded beside it.
+ */
+export function defineCommand(pi: ExtensionAPI, spec: CommandSpec): void {
+  const registration: Registerable = {
+    description: spec.description,
+    ...(spec.complete === undefined ? {} : { getArgumentCompletions: spec.complete }),
+    handler: async (args: string, ctx: CommandContext) => {
+      try {
+        await spec.handler(args.trim(), ctx);
+      } catch (error) {
+        ctx.ui.notify(`${spec.name}: ${(error as Error).message ?? "unknown error"}`, "error");
+      }
+    },
+  };
+  pi.registerCommand(spec.name, registration);
+}
