@@ -1,8 +1,8 @@
 # pi-kit
 
-A collection of pi slash commands. Each command is deterministic: it runs a CLI, shows the
-result, and involves no model call. pi dispatches extension commands before the agent sees
-input, so `/core` costs nothing to run.
+A collection of pi slash commands. Each command is deterministic: it reads state, acts, and shows
+the result, with no model call. pi dispatches extension commands before the agent sees input, so
+`/core` and `/core-load` cost nothing to run.
 
 ## Commands
 
@@ -11,6 +11,9 @@ input, so `/core` costs nothing to run.
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
 | `/core <target>` | Switch by stack id, alias (`core`, `qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
 | `/core help` | Usage for the underlying CLI |
+| `/core-load` | Register the resident core as a pi model (`flux3-core/<stack id>`) and select it for this session |
+| `/core-load <target>` | Register that stack instead: id, alias, or unique prefix |
+| `/core-load forget` | Drop the registration |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
 
@@ -63,6 +66,25 @@ is why the chain leads with the MagicDNS name rather than an IP: a clone on any 
 resolves the same name, with nothing set, and keeps working if the server's tailnet IP changes.
 If MagicDNS is off on the peer, the chain falls through to the discovered address and loopback,
 and the failure message shows what was tried.
+
+## The resident core as a pi model
+
+`/core-load` reads the resident core from the server, registers it with `pi.registerProvider()` as
+`flux3-core` using the stack's own advertised context length and modalities, and selects it for the
+session. Registration takes effect without a reload and lives in this pi process only —
+`models.json` still decides what new sessions start on.
+
+```text
+/core-load            register the resident core, then select it
+/core-load qwen4      register that stack by alias or prefix
+/core-load forget     drop it
+```
+
+The provider is registered on `session_start` too, so `/model` lists the resident core in any
+session where the server was up; a server that is down at startup stays quiet and `/core-load`
+reports it when you ask. Pi models take text and image only, so a stack serving video or audio is
+registered with those dropped. `PI_KIT_CORE_MAX_TOKENS` and `PI_KIT_CORE_MODEL_NAME` override the
+output ceiling and the display name.
 
 ## Layout
 

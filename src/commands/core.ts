@@ -11,9 +11,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { defineCommand } from "../define.ts";
-import { createCache } from "../lib/cache.ts";
-import { createClient } from "../lib/client.ts";
-import { config } from "../lib/config.ts";
+import { server } from "../lib/server.ts";
 import {
   isConfirmed,
   resolveTarget,
@@ -32,9 +30,8 @@ const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function coreCommand(pi: ExtensionAPI): void {
-  const settings = config();
-  const client = createClient(settings);
-  const catalog = createCache(() => client.models(), { ttlMs: settings.catalogTtlMs });
+  // One client for the whole process, so the resolved base is shared with /core-load.
+  const { client, catalog, config: settings } = server();
 
   /** Poll until the server confirms the swap, or the budget runs out. */
   async function confirm(row: StackRow): Promise<string> {

@@ -15,6 +15,8 @@ export interface Client {
   swap(endpoint: string, id: string): Promise<void>;
   /** Any other GET endpoint, decoded. For commands beyond the ones modelled here. */
   get<T = unknown>(path: string): Promise<T>;
+  /** The base in use: the one that answered, or the preferred one before the first call. */
+  baseUrl(): string;
 }
 
 export interface ClientOptions {
@@ -121,6 +123,9 @@ export function createClient(config: Config, options: ClientOptions = {}): Clien
         }),
         endpoint,
       );
+    },
+    baseUrl(): string {
+      return chosen ?? config.bases?.[0] ?? config.baseUrl;
     },
   };
 }

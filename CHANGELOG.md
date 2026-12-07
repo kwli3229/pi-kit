@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0] - 2026-12-08
+
+`/core-load` makes the resident flux3 core a model pi can select.
+
+- Reads the resident core, registers it with `pi.registerProvider()` as `flux3-core` from the
+  stack's own advertised `context_length` and modalities, then selects it for the session. No
+  reload, no `models.json` edit; the registration lives in the pi process.
+- Also registers on `session_start`, so `/model` lists the resident core whenever the server was
+  up. A server down at startup stays quiet.
+- New `lib/pi-model.ts` holds the mapping (pure, fixture-tested) and `lib/server.ts` the shared
+  client, so the provider points at the base that actually answered the chain.
+- `PI_KIT_CORE_MAX_TOKENS` and `PI_KIT_CORE_MODEL_NAME` override the output ceiling and name.
+- Pi models take text and image only, so video and audio modalities are dropped at registration.
+
 ## [0.3.0] - 2026-12-08
 
 Zero-config from any machine on the tailnet. The base URL is now a chain the client walks,

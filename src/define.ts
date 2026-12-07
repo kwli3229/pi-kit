@@ -1,9 +1,19 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
+/** Pi's model catalogue, for commands that register a model and then select it. */
+export interface ModelRegistryLike {
+  find(provider: string, modelId: string): unknown;
+}
+
+/**
+ * What a command handler gets. pi passes its full command context through; only the parts the
+ * kit uses are named here, so the rest stays optional and a test can pass a stub.
+ */
 export interface CommandContext {
   ui: {
     notify(message: string, level?: "info" | "error" | "warning"): void;
   };
+  modelRegistry?: ModelRegistryLike;
 }
 
 export interface CommandSpec {

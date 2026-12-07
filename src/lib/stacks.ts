@@ -12,12 +12,23 @@ export interface Runtime {
   [key: string]: unknown;
 }
 
+export interface StackForm {
+  family?: string;
+  context_length?: number;
+}
+
 export interface StackRow {
   id: string;
   kind?: string;
   role?: string;
   loaded?: boolean;
   aliases?: string[];
+  /** Modalities the stack serves; pi models can only take text and image. */
+  input_modalities?: string[];
+  /** Tokens the stack accepts, as advertised by the server. */
+  context_length?: number;
+  form?: StackForm;
+  [key: string]: unknown;
 }
 
 /** `core=<id> mode=core_ready residency=awake leases=0` */
