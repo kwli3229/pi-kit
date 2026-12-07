@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0] - 2026-12-08
+
+`/core-load` hot-swaps the model behind pi's own id, with no `models.json` edit and no restart.
+
+- Registers the provider that the session's model id lives under (`flux3-maya`) with a single
+  model carrying that same id, so `/model`, Ctrl+P, and the status line keep reading `core` while
+  the endpoint behind it changes. `/core-load <target>` swaps in another stack the same way.
+- `/core-load new <target>` keeps the old behaviour as an opt-in: its own `flux3-core/<id>` entry.
+- `/core-load forget` drops both registrations.
+- `CommandContext` now carries the session's `model`, so the command can take over the id already
+  in use instead of inventing one.
+
 ## [0.4.0] - 2026-12-08
 
 `/core-load` makes the resident flux3 core a model pi can select.

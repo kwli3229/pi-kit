@@ -11,9 +11,10 @@ the result, with no model call. pi dispatches extension commands before the agen
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
 | `/core <target>` | Switch by stack id, alias (`core`, `qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
 | `/core help` | Usage for the underlying CLI |
-| `/core-load` | Register the resident core as a pi model (`flux3-core/<stack id>`) and select it for this session |
-| `/core-load <target>` | Register that stack instead: id, alias, or unique prefix |
-| `/core-load forget` | Drop the registration |
+| `/core-load` | Hot-swap: the model id pi uses (`core`) now means the resident flux3 core |
+| `/core-load <target>` | Hot-swap that stack in instead: id, alias, or unique prefix |
+| `/core-load new <target>` | Add it as its own `flux3-core/<id>` entry instead |
+| `/core-load forget` | Drop the registrations |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
 
@@ -67,24 +68,27 @@ resolves the same name, with nothing set, and keeps working if the server's tail
 If MagicDNS is off on the peer, the chain falls through to the discovered address and loopback,
 and the failure message shows what was tried.
 
-## The resident core as a pi model
+## Hot-swapping the model behind `core`
 
-`/core-load` reads the resident core from the server, registers it with `pi.registerProvider()` as
-`flux3-core` using the stack's own advertised context length and modalities, and selects it for the
-session. Registration takes effect without a reload and lives in this pi process only —
-`models.json` still decides what new sessions start on.
+`/core-load` puts a flux3 stack behind **the model id pi is already using** — no `models.json`
+edit, no restart. It registers the provider that id lives under (`flux3-maya`) with one model
+carrying that same id, so `/model`, Ctrl+P, and the status line keep reading `core` while the
+endpoint behind it changes:
 
 ```text
-/core-load            register the resident core, then select it
-/core-load qwen4      register that stack by alias or prefix
-/core-load forget     drop it
+/core-load            core now means the resident core
+/core-load inkling    core now means that stack, by alias or prefix
+/core-load new qwen4  add it as its own flux3-core/<id> entry instead
+/core-load forget     drop both registrations
 ```
 
-The provider is registered on `session_start` too, so `/model` lists the resident core in any
-session where the server was up; a server that is down at startup stays quiet and `/core-load`
-reports it when you ask. Pi models take text and image only, so a stack serving video or audio is
-registered with those dropped. `PI_KIT_CORE_MAX_TOKENS` and `PI_KIT_CORE_MODEL_NAME` override the
-output ceiling and the display name.
+The context window comes from the stack's advertised `context_length`, and modalities narrow to
+what a pi model takes (text, image) — a stack serving video or audio loses those. The registration
+takes effect without a reload and lives in this pi process only, so `models.json` still decides
+what new sessions start on. It is applied on `session_start` too, meaning `/model` reads `core`
+and it means whatever is resident; a server down at startup stays quiet.
+
+`PI_KIT_CORE_MAX_TOKENS` and `PI_KIT_CORE_MODEL_NAME` override the output ceiling and display name.
 
 ## Layout
 

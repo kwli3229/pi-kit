@@ -14,6 +14,8 @@ export interface CommandContext {
     notify(message: string, level?: "info" | "error" | "warning"): void;
   };
   modelRegistry?: ModelRegistryLike;
+  /** The model this session is selecting, for commands that hot-swap behind its id. */
+  model?: { id: string; provider?: string };
 }
 
 export interface CommandSpec {
