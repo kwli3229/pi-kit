@@ -17,16 +17,16 @@ Tab-completion lists core candidates as `id — kind/role (loaded)`.
 ## Install
 
 ```bash
-pi install git:github.com/you/pi-kit     # personal
-pi install git:github.com/you/pi-kit -l  # this project only, after trust
+pi install git:github.com/kwli3229/pi-kit     # personal
+pi install git:github.com/kwli3229/pi-kit -l  # this project only, after trust
 pi install ../pi-kit                     # local path, no copy — the dev loop
-pi -e git:github.com/you/pi-kit          # one-shot, nothing saved
+pi -e git:github.com/kwli3229/pi-kit          # one-shot, nothing saved
 ```
 
 Take a subset by naming the files in settings:
 
 ```json
-{ "packages": [ { "source": "git:github.com/you/pi-kit",
+{ "packages": [ { "source": "git:github.com/kwli3229/pi-kit",
                   "extensions": ["src/commands/core.ts"] } ] }
 ```
 
@@ -39,6 +39,7 @@ Everything has a working default. Set these when pi runs outside the repo that o
 | `PI_KIT_FLUX3_REPO` | `process.cwd()` | Directory `uv run` happens in |
 | `PI_KIT_TIMEOUT_MS` | `930000` | Ceiling for one command, including a server-side swap |
 | `PI_KIT_CATALOG_TTL_MS` | `30000` | How long completions stay fresh before a background refresh |
+| `PI_KIT_UV` | searched | Full path to `uv`; otherwise `~/.local/bin`, `~/.cargo/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` are tried |
 
 ## Layout
 

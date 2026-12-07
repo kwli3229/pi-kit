@@ -11,7 +11,10 @@ export interface Config {
   /** Wall-clock ceiling for one command, including any long server-side swap. */
   timeoutMs: number;
   /** How long a catalog stays fresh before a background refresh. */
+  /** How long a catalog stays fresh before a background refresh. */
   catalogTtlMs: number;
+  /** Full path to the uv binary. Empty means: find it on PATH or in the usual places. */
+  uvBin: string;
 }
 
 const DEFAULT_TIMEOUT_MS = 930_000; // flux3 core switches allow 900s; leave slack
@@ -28,6 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     repo: env.PI_KIT_FLUX3_REPO?.trim() || process.cwd(),
     timeoutMs: positiveInt(env.PI_KIT_TIMEOUT_MS, DEFAULT_TIMEOUT_MS),
     catalogTtlMs: positiveInt(env.PI_KIT_CATALOG_TTL_MS, DEFAULT_CATALOG_TTL_MS),
+    uvBin: env.PI_KIT_UV?.trim() ?? "",
   };
 }
 
