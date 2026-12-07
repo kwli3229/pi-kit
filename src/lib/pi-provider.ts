@@ -2,9 +2,10 @@
  * The provider pi publishes `core` under, and the shape of the live catalog it publishes.
  *
  * `models.json` describes that provider statically. A provider registered from an extension takes
- * over its model list for the process, which is how `/core use` makes `core` mean whatever stack
- * is resident without editing any file. `refreshModels` keeps the list current afterwards, so a
- * later `/core <model>` swap is visible to pi the next time it refreshes models.
+ * over its model list, which is how `/core use` makes `core` mean whatever stack is resident
+ * without editing any file — including on a machine that has no `models.json` entry to begin with.
+ * `refreshModels` keeps the list current afterwards, so a later `/core <model>` switch is visible
+ * to pi the next time it refreshes models.
  */
 
 import type { ProviderConfig } from "@earendil-works/pi-coding-agent";
@@ -18,7 +19,7 @@ export const PI_PROVIDER_ID = "flux3-maya";
 /** The model id pi selects. It never changes; only what sits behind it does. */
 export const PI_MODEL_ID = "core";
 
-export interface HotSwap {
+export interface PiProviderBinding {
   /** Model id pi will publish for this provider. */
   modelId: string;
   /** One model, so pi's `/model` keeps reading `core` while the endpoint moves. */
@@ -30,7 +31,7 @@ export interface HotSwap {
  * The registration that puts `row` behind pi's model id. `baseUrl` is the base that answered, so
  * pi talks to the server the kit reached rather than a configured address that may not answer.
  */
-export function hotSwap(baseUrl: string, row: StackRow, options: ModelOptions = {}): HotSwap {
+export function buildPiProvider(baseUrl: string, row: StackRow, options: ModelOptions = {}): PiProviderBinding {
   const model = { ...toChatModel(row, options), id: PI_MODEL_ID };
   return {
     modelId: PI_MODEL_ID,
@@ -40,27 +41,27 @@ export function hotSwap(baseUrl: string, row: StackRow, options: ModelOptions = 
 }
 
 /**
- * What `refreshModels` publishes: the swap in force, or nothing before one is installed. Nothing
- * is persisted, so `models.json` stays the file that describes the provider.
+ * What `refreshModels` publishes: the binding in force, or nothing before one is installed.
+ * Nothing is persisted, so `models.json` — when there is one — keeps describing the provider.
  */
 export function catalog(): ChatModelConfig[] {
   return current ? [current.model] : [];
 }
 
-/** The swap in force, once `/core use` or a startup publish has installed one. */
-export function currentSwap(): HotSwap | undefined {
+/** The binding in force, once `/core use` or a startup publish has installed one. */
+export function currentBinding(): PiProviderBinding | undefined {
   return current;
 }
 
-/** Remember the swap so a model refresh republishes it. */
-export function adopt(swap: HotSwap): HotSwap {
-  current = swap;
+/** Remember the binding so a model refresh republishes it. */
+export function adoptBinding(binding: PiProviderBinding): PiProviderBinding {
+  current = binding;
   return current;
 }
 
-let current: HotSwap | undefined;
+let current: PiProviderBinding | undefined;
 
-/** Test hook: forget the swap in force. */
+/** Test hook: forget the binding in force. */
 export function clearCurrent(): void {
   current = undefined;
 }

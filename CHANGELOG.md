@@ -1,13 +1,23 @@
 # Changelog
 
+## [0.7.0] - 2026-12-08
+
+Renamed away from "hot": the kit loads a provider, nothing more.
+
+- `lib/hot-swap.ts` is `lib/pi-provider.ts`; `hotSwap()` is `buildPiProvider()`, `HotSwap` is
+  `PiProviderBinding`, `adopt()`/`currentSwap()` are `adoptBinding()`/`currentBinding()`.
+- User-facing wording drops "hot" and "this pi process only": `/core use` loads the resident stack
+  behind pi's model id at once, and the usage text says the load is not written to disk.
+- "Swap" now means only a server-side residency switch; the pi-side act is a load.
+
 ## [0.6.0] - 2026-12-08
 
-`/core use` hot-loads the core, and `/core-load` is gone.
+`/core use` loads the core, and `/core-load` is gone.
 
 - `/core` keeps its three shapes in one command: lookup (no argument), switch (`/core <model>`),
   and `/core use`, which puts the resident stack behind pi's model id without editing `models.json`.
 - The registration republishes on every model refresh (`refreshModels`), so a later `/core <model>`
-  swap is visible to pi and `core` keeps meaning the resident stack.
+  switch is visible to pi and `core` keeps meaning the resident stack.
 - Works on a machine with no flux3 provider configured: the provider appears from the registration
   alone, so `/model` reads `core` with nothing in `models.json`.
 - `lib/hot-swap.ts` holds the mapping and the swap in force; tested without a pi runtime.

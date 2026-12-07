@@ -10,7 +10,7 @@ the result, with no model call. pi dispatches extension commands before the agen
 |---|---|
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
 | `/core <model>` | Switch: make that stack resident, by id, alias (`qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
-| `/core use` | Put the resident stack behind pi's model id, hot — no `models.json` edit. |
+| `/core use` | Load the resident stack behind pi's model id, at once. Nothing is written to disk. |
 | `/core help` | Usage for the underlying CLI |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
@@ -65,23 +65,23 @@ resolves the same name, with nothing set, and keeps working if the server's tail
 If MagicDNS is off on the peer, the chain falls through to the discovered address and loopback,
 and the failure message shows what was tried.
 
-## Hot-loading the core on a machine with no `models.json`
+## Loading the core on a machine with no `models.json`
 
 A pi on another machine may have no `flux3` provider configured at all. `/core use` fixes that
 without touching a file: it registers the provider with one model carrying the id pi is already
-using (`core`), pointing at the server the kit reached, then republishes it on every model refresh.
-So `/model` and Ctrl+P read `core` and it means whatever stack is resident.
+using (`core`), pointing at the server the kit reached, and republishes it on every model refresh.
+So `/model` and Ctrl+P read `core` and it means whatever stack is resident. The load takes effect
+at once and is not written to disk.
 
 ```text
 /core          quick lookup — core=<id> mode=… residency=… leases=…
 /core <model>  switch: make that stack resident (id, alias, or unique prefix)
-/core use      pi's model id (core) means the resident stack — hot, this process only
+/core use      pi's model id (core) means the resident stack, loaded now
 /core help     usage
 ```
 
 `/core use` also runs on `session_start`, so a machine that opens pi with the server up has `core`
-already wired. Nothing is written to disk, and `models.json` — when there is one — still sets the
-configured default. Context window comes from the stack's advertised `context_length`; pi models
+already wired. `models.json`, when there is one, still sets the default a new session starts on. Context window comes from the stack's advertised `context_length`; pi models
 take text and image, so a stack serving video or audio loses those.
 
 `PI_KIT_CORE_MAX_TOKENS` and `PI_KIT_CORE_MODEL_NAME` override the output ceiling and display name.

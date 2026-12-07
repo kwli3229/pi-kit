@@ -120,9 +120,10 @@ export const USAGE = [
   "  /core          quick lookup: core=<id> mode=… residency=… leases=…",
   "  /core <model>  switch: make that stack resident, by id, alias (qwen4-core, inkling-core),",
   "                 or unique prefix",
-  "  /core use      pi's model id (core) now means the resident stack — hot, no models.json edit",
+  "  /core use      pi's model id (core) means the resident stack, loaded now",
   "  /core help     this text",
   "",
   "A switch reloads weights and takes minutes; the command confirms by reading state back.",
-  "'core use' changes only this pi process; models.json still sets the configured default.",
+  "Load takes effect at once and is not written to disk; models.json, when there is one, still",
+  "sets the default a new pi session starts on.",
 ].join("\n");

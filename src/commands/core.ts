@@ -3,7 +3,7 @@
  *
  *   /core           quick lookup: the resident core, mode, residency, leases
  *   /core <model>   switch: make that stack resident (id, alias, or unique prefix)
- *   /core use       put the resident core behind pi's own model id, hot — no models.json edit
+ *   /core use       load the resident core behind pi's own model id, at once
  *   /core help      usage
  *
  * Talks to the stack server over HTTP; no subprocess and no model call. pi dispatches extension
@@ -12,7 +12,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { defineCommand } from "../define.ts";
-import { PI_PROVIDER_ID, adopt, catalog as publishedModels, currentSwap, hotSwap } from "../lib/hot-swap.ts";
+import { PI_PROVIDER_ID, adoptBinding, catalog as publishedModels, currentBinding, buildPiProvider } from "../lib/pi-provider.ts";
 import { server } from "../lib/server.ts";
 import { loadedLine, residentRow } from "../lib/pi-model.ts";
 import {
@@ -57,12 +57,12 @@ export default function coreCommand(pi: ExtensionAPI): void {
     }
   }
 
-  /** Put the resident stack behind pi's model id, hot. */
+  /** Put the resident stack behind pi's model id, loading it now. */
   function publish(row: StackRow): string {
-    const swap = adopt(hotSwap(client.baseUrl(), row, modelOptions()));
-    pi.registerProvider(PI_PROVIDER_ID, { ...swap.provider, refreshModels: async () => publishedModels() });
+    const binding = adoptBinding(buildPiProvider(client.baseUrl(), row, modelOptions()));
+    pi.registerProvider(PI_PROVIDER_ID, { ...binding.provider, refreshModels: async () => publishedModels() });
     catalog.invalidate();
-    return loadedLine(PI_PROVIDER_ID, { ...row, id: swap.modelId }, modelOptions());
+    return loadedLine(PI_PROVIDER_ID, { ...row, id: binding.modelId }, modelOptions());
   }
 
   defineCommand(pi, {
@@ -83,7 +83,7 @@ export default function coreCommand(pi: ExtensionAPI): void {
         return;
       }
 
-      // /core use — no swap, no wait: pi's `core` starts meaning the resident stack.
+      // /core use — no switch and no wait: pi's `core` starts meaning the resident stack.
       if (target === USE) {
         const rows = await client.models();
         const runtime = await client.runtime();
@@ -93,9 +93,8 @@ export default function coreCommand(pi: ExtensionAPI): void {
           return;
         }
         const line = publish(row);
-        const swap = currentSwap();
-        ctx.ui.notify(
-          `${line} — pi's ${swap?.modelId ?? "core"} now means ${row.id} (hot, this pi process only)`,
+        const binding = currentBinding();
+        ctx.ui.notify(`${line} — pi's ${binding?.modelId ?? "core"} now means ${row.id}`,
           "info",
         );
         return;
@@ -104,8 +103,8 @@ export default function coreCommand(pi: ExtensionAPI): void {
       // /core — the quick lookup.
       if (target === "") {
         const runtime = await client.runtime();
-        const swap = currentSwap();
-        const behind = swap?.model ? ` pi: ${swap.modelId}=${swap.model.contextWindow}ctx` : "";
+        const binding = currentBinding();
+        const behind = binding?.model ? ` pi: ${binding.modelId}=${binding.model.contextWindow}ctx` : "";
         ctx.ui.notify(`${runtimeLine(runtime)}${behind}`, "info");
         return;
       }
@@ -120,12 +119,12 @@ export default function coreCommand(pi: ExtensionAPI): void {
       await client.swap(swapEndpoint(row), row.id);
       ctx.ui.notify(await confirm(row), "info");
 
-      // If pi's model is already pointing at the server, keep it honest about what it now means.
-      if (currentSwap()) publish(row);
+      // If pi's model already points at the server, keep it honest about what it now means.
+      if (currentBinding()) publish(row);
     },
   });
 
-  // Publish the resident core at startup so pi's `core` means whatever is loaded. Quiet on
+  // Load the resident core at startup so pi's `core` means whatever is loaded. Quiet on
   // failure: a server that is down when pi starts is normal, and /core reports it on demand.
   pi.on("session_start", async (_event, ctx) => {
     try {
