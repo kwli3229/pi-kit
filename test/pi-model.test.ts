@@ -8,6 +8,7 @@ import {
   residentRow,
   toChatModel,
   toContextWindow,
+  toModelName,
   toPiInput,
   toProviderConfig,
 } from "../src/lib/pi-model.ts";
@@ -71,6 +72,13 @@ describe("toChatModel", () => {
     const model = toChatModel(CORE, { name: "  Qwen4 35B  ", maxTokens: 8_192 });
     assert.equal(model.name, "Qwen4 35B");
     assert.equal(model.maxTokens, 8_192);
+  });
+
+  it("shows the id, not the stack, as the display name", () => {
+    // pi's model is `core` whatever is resident, so the label pi draws must be `core` too.
+    assert.equal(toModelName("core"), "core");
+    assert.notEqual(toModelName("core"), CORE.id);
+    assert.equal(toChatModel(CORE).name, CORE.id);
   });
 });
 

@@ -33,7 +33,7 @@ export const FLUX3_COMPAT: ChatModelConfig["compat"] = {
 export interface ModelOptions {
   /** Output ceiling. flux3 advertises no per-stack limit, so it stays configurable. */
   maxTokens?: number;
-  /** Display name override; defaults to the stack id. */
+  /** Display name; defaults to the model id, so pi shows `core` rather than a stack id. */
   name?: string;
 }
 
@@ -51,16 +51,21 @@ export function toContextWindow(row: StackRow): number {
   return typeof advertised === "number" && advertised > 0 ? advertised : DEFAULT_CONTEXT_WINDOW;
 }
 
-/** `qwen4-35b-a3b-uncensored-nvfp4-basalt`, or the override. */
-export function toModelName(row: StackRow, options: ModelOptions = {}): string {
-  return options.name?.trim() || row.id;
+/**
+ * The display name pi shows, for a model whose id is `id`. It follows the id rather than the stack:
+ * pi's model is `core` whatever sits behind it, so the label is `core` too. `PI_KIT_CORE_MODEL_NAME`
+ * overrides it when you want the stack's identity on screen instead. Used by `lib/pi-provider.ts`.
+ */
+export function toModelName(id: string, options: ModelOptions = {}): string {
+  return options.name?.trim() || id;
 }
 
 export function toChatModel(row: StackRow, options: ModelOptions = {}): ChatModelConfig {
   return {
     type: "chat",
     id: row.id,
-    name: toModelName(row, options),
+    // The display name follows the id, so pi reads `core` and not a stack id.
+    name: toModelName(row.id, options),
     reasoning: true,
     input: toPiInput(row),
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },

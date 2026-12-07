@@ -72,9 +72,10 @@ without touching a file: it registers the provider behind the model id pi alread
 pointing at the server the kit reached, and republishes it on every model refresh.
 
 Nothing is stack-specific. The server proxies `model: "core"` to whatever stack is resident, so pi
-sends the same id before and after a `/core <model>` switch, and the registration only carries the
-resident stack's context window and modalities. The load takes effect at once and is not written
-to disk.
+sends the same id before and after a `/core <model>` switch, and **displays `core`** rather than the
+stack's long id. The registration carries only what pi needs to size a request: the resident
+stack's context window and modalities. The load takes effect at once and is not written to disk.
+`PI_KIT_CORE_MODEL_NAME` overrides the label when you want the stack's name on screen instead.
 
 ```text
 /core          quick lookup — core=<id> mode=… residency=… leases=…

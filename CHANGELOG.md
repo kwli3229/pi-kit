@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0] - 2026-12-08
+
+The model pi displays is `core`, not the stack behind it.
+
+- The registration's display name followed the resident stack's id, so pi drew a long stack name
+  for a model it calls `core`. Both id and name are now pi's proxy name; `PI_KIT_CORE_MODEL_NAME`
+  still overrides the label.
+- `toModelName()` takes the id it labels rather than a stack row, so the label cannot drift from it.
+- The `/core use` confirmation reports what pi shows and what it reaches:
+  `flux3-maya/core — 786432 ctx, shown as core, proxied to <stack>`.
+
 ## [0.8.0] - 2026-12-08
 
 `/core use` needs no per-stack naming: pi sends `core` and the server proxies it.

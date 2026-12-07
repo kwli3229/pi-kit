@@ -22,7 +22,7 @@ import {
   currentBinding,
 } from "../lib/pi-provider.ts";
 import { server } from "../lib/server.ts";
-import { loadedLine, residentRow } from "../lib/pi-model.ts";
+import { residentRow } from "../lib/pi-model.ts";
 import {
   isConfirmed,
   resolveTarget,
@@ -65,12 +65,13 @@ export default function coreCommand(pi: ExtensionAPI): void {
     }
   }
 
-  /** Put the resident stack behind pi's model id, loading it now. */
+  /** Load the provider behind pi's model id. pi shows `core`; the resident stack is what it routes to. */
   function publish(row: StackRow): string {
     const binding = adoptBinding(buildPiProvider(client.baseUrl(), row, modelOptions()));
     pi.registerProvider(PI_PROVIDER_ID, { ...binding.provider, refreshModels: async () => publishedModels() });
     catalog.invalidate();
-    return loadedLine(PI_PROVIDER_ID, { ...row, id: binding.modelId }, modelOptions());
+    // Report what pi will display and what it will reach, not the stack's long id as a name.
+    return `${PI_PROVIDER_ID}/${binding.modelId} — ${binding.model.contextWindow} ctx, shown as ${binding.model.name}, proxied to ${row.id}`;
   }
 
   defineCommand(pi, {
@@ -102,10 +103,7 @@ export default function coreCommand(pi: ExtensionAPI): void {
           return;
         }
         const line = publish(row);
-        const binding = currentBinding();
-        ctx.ui.notify(`${line} — pi sends ${binding?.modelId ?? PI_MODEL_ID}, proxied to ${row.id}`,
-          "info",
-        );
+        ctx.ui.notify(line, "info");
         return;
       }
 

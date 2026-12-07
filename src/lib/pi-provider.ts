@@ -10,7 +10,7 @@
 
 import type { ProviderConfig } from "@earendil-works/pi-coding-agent";
 import type { ChatModelConfig } from "./pi-model.ts";
-import { toChatModel, toProviderConfig, type ModelOptions } from "./pi-model.ts";
+import { toChatModel, toModelName, toProviderConfig, type ModelOptions } from "./pi-model.ts";
 import type { StackRow } from "./stacks.ts";
 
 /** Provider pi is configured with for `core`; the one a registration replaces. */
@@ -38,8 +38,15 @@ export interface PiProviderBinding {
  * proxies it. `baseUrl` is the base that answered, so pi talks to the server the kit reached.
  */
 export function buildPiProvider(baseUrl: string, row: StackRow, options: ModelOptions = {}): PiProviderBinding {
-  // The id is pi's proxy name, not the stack's: the server routes `core` to whatever is resident.
-  const model = { ...toChatModel(row, options), id: PI_MODEL_ID };
+  // Both id and display name are pi's proxy name, not the stack's: the server routes `core` to
+  // whatever is resident, and pi shows `core` while it does.
+  // Both id and display name are pi's proxy name, not the stack's: the server routes `core` to
+  // whatever is resident, and pi shows `core` while it does.
+  const model: ChatModelConfig = {
+    ...toChatModel(row, options),
+    id: PI_MODEL_ID,
+    name: toModelName(PI_MODEL_ID, options),
+  };
   return {
     modelId: PI_MODEL_ID,
     model,
