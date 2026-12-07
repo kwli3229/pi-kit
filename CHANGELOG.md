@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0] - 2026-12-08
+
+Zero-config from any machine on the tailnet. The base URL is now a chain the client walks,
+instead of one address guessed from this machine's interfaces.
+
+- Default is the server's MagicDNS name (`ymarch.taildec51.ts.net`), so a clone on a peer resolves
+  the same server with nothing set and survives a tailnet IP change. Discovery of the local tailnet
+  address stays behind it, then loopback.
+- New `PI_KIT_FLUX3_HOST` sets the host with or without a port; `PI_KIT_FLUX3_BASE` still leads.
+- `client.ts` tries bases in order and caches the one that answers. A refused or unresolvable
+  connection moves on; a timeout does not, so a slow server is not mistaken for a missing one.
+- Connection failures were bare `fetch failed` with no address. They now name every base tried and
+  the cause behind it.
+- `config.bases` exposes the chain; `baseUrl()` remains the preferred (first) entry.
+
 ## [0.2.0] - 2026-12-07
 
 Breaking: the kit no longer spawns anything. It talks to the flux3 stack server over HTTP

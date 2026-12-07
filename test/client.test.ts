@@ -4,7 +4,8 @@ import { createClient, Flux3Error } from "../src/lib/client.ts";
 import type { Fetch } from "../src/lib/client.ts";
 import { loadConfig } from "../src/lib/config.ts";
 
-const CONFIG = { ...loadConfig({}), baseUrl: "http://flux.test:3333", timeoutMs: 5000 };
+const BASE = "http://flux.test:3333";
+const CONFIG = { ...loadConfig({ PI_KIT_FLUX3_BASE: BASE }), baseUrl: BASE, bases: [BASE], timeoutMs: 5000 };
 
 function stub(routes: Record<string, { status?: number; body?: unknown }>): {
   fetchImpl: Fetch;
@@ -84,5 +85,65 @@ describe("createClient", () => {
     const fetchImpl: Fetch = async () =>
       new Response("{\"core\":", { status: 200, headers: { "content-type": "application/json" } });
     await assert.rejects(createClient(CONFIG, { fetchImpl }).runtime(), /non-JSON/);
+  });
+
+  it("walks to the next base when an address refuses, then stays there", async () => {
+    const bases = ["http://gone.test:3333", "http://ymarch.taildec51.ts.net:3333", "http://127.0.0.1:3333"];
+    const calls: string[] = [];
+    const refused = (code: string): Fetch => async (url) => {
+      calls.push(url);
+      if (url.startsWith(bases[1]!)) {
+        return new Response(JSON.stringify({ core: "abc" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }
+      throw Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error(code), { code }) });
+    };
+    const client = createClient({ ...CONFIG, bases }, { fetchImpl: refused("ECONNREFUSED") });
+
+    assert.deepEqual(await client.runtime(), { core: "abc" });
+    assert.deepEqual(calls, [
+      "http://gone.test:3333/v1/runtime",
+      "http://ymarch.taildec51.ts.net:3333/v1/runtime",
+    ]);
+
+    // The winner is cached: a second call does not re-walk the chain.
+    await client.runtime();
+    assert.equal(calls.length, 3);
+    assert.equal(calls[2], "http://ymarch.taildec51.ts.net:3333/v1/runtime");
+  });
+
+  it("names every address tried when none answers", async () => {
+    const bases = ["http://ymarch.taildec51.ts.net:3333", "http://100.64.235.68:3333"];
+    const fetchImpl: Fetch = async (url) => {
+      throw Object.assign(new TypeError("fetch failed"), {
+        cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
+      });
+    };
+    await assert.rejects(
+      createClient({ ...CONFIG, bases }, { fetchImpl }).runtime(),
+      (error: unknown) =>
+        error instanceof Flux3Error &&
+        /no flux3 server answered/.test(error.message) &&
+        error.message.includes("http://ymarch.taildec51.ts.net:3333/v1/runtime") &&
+        error.message.includes("http://100.64.235.68:3333/v1/runtime") &&
+        /ECONNREFUSED/.test(error.message),
+    );
+  });
+
+  it("does not walk the chain on a timeout, so a slow server is not mistaken for a missing one", async () => {
+    let calls = 0;
+    const fetchImpl: Fetch = async () => {
+      calls += 1;
+      const error = new Error("The operation was aborted due to timeout");
+      error.name = "TimeoutError";
+      throw error;
+    };
+    await assert.rejects(
+      createClient({ ...CONFIG, bases: ["http://a.test:3333", "http://b.test:3333"] }, { fetchImpl }).runtime(),
+      (error: unknown) => error instanceof Flux3Error && /http:\/\/a\.test:3333\/v1\/runtime/.test(error.message),
+    );
+    assert.equal(calls, 1);
   });
 });

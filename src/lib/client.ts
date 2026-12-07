@@ -44,28 +44,76 @@ async function jsonOrThrow(response: Response, what: string): Promise<unknown> {
   }
 }
 
+/** Addresses that refused the connection, as reported by the fetch cause. */
+const CONNECT_FAILURE_CODES = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EAI_AGAIN",
+  "ECONNRESET",
+  "EPIPE",
+]);
+
+/**
+ * True when nothing is answering at that address, so the next candidate is worth trying.
+ * A timeout is not one: the address answered slowly, so moving on would hide the cause.
+ */
+function isConnectFailure(error: unknown): boolean {
+  if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) return false;
+  const cause = (error as { cause?: { code?: unknown } }).cause;
+  if (typeof cause === "object" && cause !== null && "code" in cause && typeof cause.code === "string") {
+    return CONNECT_FAILURE_CODES.has(cause.code);
+  }
+  return /fetch failed|ECONNREFUSED|ENOTFOUND|EHOSTUNREACH|EAI_AGAIN/.test(String((error as Error)?.message ?? ""));
+}
+
+function causeText(error: unknown): string {
+  const cause = (error as { cause?: { message?: string } }).cause;
+  return cause?.message || (error as Error)?.message || String(error);
+}
+
 export function createClient(config: Config, options: ClientOptions = {}): Client {
   const doFetch: Fetch = options.fetchImpl ?? ((url, init) => fetch(url, init));
   const signal = (): AbortSignal => AbortSignal.timeout(config.timeoutMs);
-  const url = (path: string): string => `${config.baseUrl}${path}`;
+  /** The base that answered, once found. Later calls go straight to it. */
+  let chosen: string | undefined;
+
+  const candidates = (): string[] => (chosen ? [chosen] : config.bases?.length ? config.bases : [config.baseUrl]);
+
+  /** One request, walking the base chain until an address answers at all. */
+  async function request(path: string, init?: RequestInit): Promise<Response> {
+    const tried: string[] = [];
+    for (const base of candidates()) {
+      const url = `${base}${path}`;
+      try {
+        const response = await doFetch(url, init);
+        chosen ??= base; // any HTTP answer, 404 included, means this is the server
+        return response;
+      } catch (error) {
+        if (!isConnectFailure(error)) throw new Flux3Error(`${url}: ${causeText(error)}`);
+        tried.push(`${url} — ${causeText(error)}`);
+      }
+    }
+    throw new Flux3Error(`no flux3 server answered:\n  ${tried.join("\n  ")}`);
+  }
 
   return {
     async runtime(): Promise<Runtime> {
-      return (await jsonOrThrow(await doFetch(url("/v1/runtime"), { signal: signal() }), "runtime")) as Runtime;
+      return (await jsonOrThrow(await request("/v1/runtime", { signal: signal() }), "runtime")) as Runtime;
     },
     async models(): Promise<StackRow[]> {
-      const body = (await jsonOrThrow(
-        await doFetch(url("/v1/models"), { signal: signal() }),
-        "models",
-      )) as { data?: StackRow[] };
+      const body = (await jsonOrThrow(await request("/v1/models", { signal: signal() }), "models")) as {
+        data?: StackRow[];
+      };
       return body.data ?? [];
     },
     async get<T>(path: string): Promise<T> {
-      return (await jsonOrThrow(await doFetch(url(path), { signal: signal() }), path)) as T;
+      return (await jsonOrThrow(await request(path, { signal: signal() }), path)) as T;
     },
     async swap(endpoint: string, id: string): Promise<void> {
       await jsonOrThrow(
-        await doFetch(url(endpoint), {
+        await request(endpoint, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ id }),
