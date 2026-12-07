@@ -1,14 +1,22 @@
 # Changelog
 
+## [0.2.0] - 2026-12-07
+
+Breaking: the kit no longer spawns anything. It talks to the flux3 stack server over HTTP
+from node, so `uv`, python and the venv are gone from the path.
+
+- Removed `lib/runner.ts` and `PI_KIT_FLUX3_REPO`, `PI_KIT_UV`, `PI_KIT_TIMEOUT_MS`-as-spawn-timeout.
+- `PI_KIT_FLUX3_BASE` (or `FLUX3_BASE_URL`) sets the server; otherwise the tailnet IPv4 in
+  100.64.0.0/10 is discovered and port `PI_KIT_FLUX3_PORT` (default 3333) is used.
+- New `lib/client.ts` (fetch, injected for tests) and `lib/stacks.ts` (pure: status line,
+  target resolution by id/alias/prefix, endpoint choice, confirmation, completion labels).
+- `/core help` prints usage from the kit instead of the CLI's help text.
+
 ## [0.1.1] - 2026-12-07
 
-- Resolve the `uv` binary instead of assuming PATH: `PI_KIT_UV` override, then `~/.local/bin`,
-  `~/.cargo/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`, and a PATH extended with
-  those directories. Fixes `spawn uv ENOENT` when pi is launched from a minimal environment.
-- A spawn that never starts now reports "uv not found on PATH; set PI_KIT_UV to its full path".
+- Resolve the `uv` binary instead of assuming PATH. (Superseded by 0.2.0.)
 
 ## [0.1.0] - 2026-12-07
 
-- `/core`: flux3 core status and switch, backed by `flux3 core`. Completions list core
-  candidates from `flux3 core --list` through a 30s stale-while-revalidate cache.
-- Library: config, runner, catalog parsing, cache, and `defineCommand`.
+- `/core`: flux3 core status and switch. Completions list core candidates through a 30s
+  stale-while-revalidate cache.

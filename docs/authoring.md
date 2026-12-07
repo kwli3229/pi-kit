@@ -14,15 +14,16 @@
    import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
    import { defineCommand } from "../define.ts";
    import { config } from "../lib/config.ts";
-   import { createRunner } from "../lib/runner.ts";
+   import { createClient } from "../lib/client.ts";
 
    export default function jobsCommand(pi: ExtensionAPI): void {
-     const runner = createRunner(config());
+     const client = createClient(config());
      defineCommand(pi, {
        name: "jobs",
        description: "flux3 job queue",
        handler: async (args, ctx) => {
-         ctx.ui.notify(await runner.run(["flux3", "jobs", ...(args ? [args] : [])]), "info");
+         const jobs = await client.get<{ jobs: unknown[] }>("/v1/jobs");
+         ctx.ui.notify(`${jobs.jobs.length} jobs`, "info");
        },
      });
    }

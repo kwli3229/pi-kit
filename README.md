@@ -32,26 +32,28 @@ Take a subset by naming the files in settings:
 
 ## Configuration
 
-Everything has a working default. Set these when pi runs outside the repo that owns the venv.
+Everything has a working default: the tailnet address is discovered, so no setup is needed.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `PI_KIT_FLUX3_REPO` | `process.cwd()` | Directory `uv run` happens in |
-| `PI_KIT_TIMEOUT_MS` | `930000` | Ceiling for one command, including a server-side swap |
+| `PI_KIT_FLUX3_BASE` (or `FLUX3_BASE_URL`) | `http://<tailnet ip>:3333` | Stack server. Set it when discovery picks the wrong interface or the server is elsewhere |
+| `PI_KIT_FLUX3_PORT` | `3333` | Port used when no base URL is set |
+| `PI_KIT_TIMEOUT_MS` | `930000` | Ceiling for one operation, including a server-side swap |
 | `PI_KIT_CATALOG_TTL_MS` | `30000` | How long completions stay fresh before a background refresh |
-| `PI_KIT_UV` | searched | Full path to `uv`; otherwise `~/.local/bin`, `~/.cargo/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` are tried |
+
+No subprocesses: the kit is node `fetch` against the same HTTP API `flux3 core` uses.
 
 ## Layout
 
 ```text
 src/commands/   one file per slash command; each default-exports a register function
-src/lib/        runner (subprocess), catalog (pure parsing), cache (TTL), config (env)
+src/lib/        client (HTTP), stacks (pure domain logic), cache (TTL), config (env)
 src/define.ts   defineCommand(): registration boilerplate and error handling
 test/           node:test; lib modules are pure, so no pi runtime or server needed
 ```
 
-The split keeps the testable parts free of I/O: `catalog.ts` and `cache.ts` are pure and
-covered by fixtures; `runner.ts` takes an injected spawn; only `commands/*.ts` touch pi.
+The split keeps the testable parts free of I/O: `stacks.ts` and `cache.ts` are pure and
+covered by fixtures; `client.ts` takes an injected fetch; only `commands/*.ts` touch pi.
 
 ## Develop
 
