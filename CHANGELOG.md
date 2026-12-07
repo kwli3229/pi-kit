@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0] - 2026-12-08
+
+`/core use` needs no per-stack naming: pi sends `core` and the server proxies it.
+
+- The server already treats `model: "core"` as the resident stack — a completion asked for `core`
+  comes back labelled with the resident stack's own id — so the registration keeps the id `core`
+  whatever is loaded, and the row only supplies context window and modalities.
+- Usage text and the confirmation now say what happens: pi sends `core`, the server proxies it.
+
 ## [0.7.0] - 2026-12-08
 
 Renamed away from "hot": the kit loads a provider, nothing more.

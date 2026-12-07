@@ -3,7 +3,8 @@
  *
  *   /core           quick lookup: the resident core, mode, residency, leases
  *   /core <model>   switch: make that stack resident (id, alias, or unique prefix)
- *   /core use       load the resident core behind pi's own model id, at once
+ *   /core use       load the provider behind pi's model id; the server proxies `core` to the
+ *                   resident stack
  *   /core help      usage
  *
  * Talks to the stack server over HTTP; no subprocess and no model call. pi dispatches extension
@@ -12,7 +13,14 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { defineCommand } from "../define.ts";
-import { PI_PROVIDER_ID, adoptBinding, catalog as publishedModels, currentBinding, buildPiProvider } from "../lib/pi-provider.ts";
+import {
+  PI_MODEL_ID,
+  PI_PROVIDER_ID,
+  adoptBinding,
+  buildPiProvider,
+  catalog as publishedModels,
+  currentBinding,
+} from "../lib/pi-provider.ts";
 import { server } from "../lib/server.ts";
 import { loadedLine, residentRow } from "../lib/pi-model.ts";
 import {
@@ -83,7 +91,8 @@ export default function coreCommand(pi: ExtensionAPI): void {
         return;
       }
 
-      // /core use — no switch and no wait: pi's `core` starts meaning the resident stack.
+      // /core use — no switch and no wait: the provider exists, pointing at the server, and
+      // pi's `core` is proxied to whatever is resident. The row only supplies size and modalities.
       if (target === USE) {
         const rows = await client.models();
         const runtime = await client.runtime();
@@ -94,7 +103,7 @@ export default function coreCommand(pi: ExtensionAPI): void {
         }
         const line = publish(row);
         const binding = currentBinding();
-        ctx.ui.notify(`${line} — pi's ${binding?.modelId ?? "core"} now means ${row.id}`,
+        ctx.ui.notify(`${line} — pi sends ${binding?.modelId ?? PI_MODEL_ID}, proxied to ${row.id}`,
           "info",
         );
         return;

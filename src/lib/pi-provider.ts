@@ -16,7 +16,12 @@ import type { StackRow } from "./stacks.ts";
 /** Provider pi is configured with for `core`; the one a registration replaces. */
 export const PI_PROVIDER_ID = "flux3-maya";
 
-/** The model id pi selects. It never changes; only what sits behind it does. */
+/**
+ * The model id pi sends. The server treats `core` as a proxy for whatever stack is resident, so
+ * neither `/core use` nor a later switch has to republish a different id: pi keeps sending this
+ * one and the server routes it. Verified — a completion asked for `core` comes back labelled with
+ * the resident stack's own id.
+ */
 export const PI_MODEL_ID = "core";
 
 export interface PiProviderBinding {
@@ -28,10 +33,12 @@ export interface PiProviderBinding {
 }
 
 /**
- * The registration that puts `row` behind pi's model id. `baseUrl` is the base that answered, so
- * pi talks to the server the kit reached rather than a configured address that may not answer.
+ * The registration behind pi's model id. `row` supplies the resident stack's context window and
+ * modalities, which is all pi needs to size a request; the id stays `core` because the server
+ * proxies it. `baseUrl` is the base that answered, so pi talks to the server the kit reached.
  */
 export function buildPiProvider(baseUrl: string, row: StackRow, options: ModelOptions = {}): PiProviderBinding {
+  // The id is pi's proxy name, not the stack's: the server routes `core` to whatever is resident.
   const model = { ...toChatModel(row, options), id: PI_MODEL_ID };
   return {
     modelId: PI_MODEL_ID,

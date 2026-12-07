@@ -10,7 +10,7 @@ the result, with no model call. pi dispatches extension commands before the agen
 |---|---|
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
 | `/core <model>` | Switch: make that stack resident, by id, alias (`qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
-| `/core use` | Load the resident stack behind pi's model id, at once. Nothing is written to disk. |
+| `/core use` | Load the provider behind pi's model id: pi sends `core`, the server proxies it. Nothing is written to disk. |
 | `/core help` | Usage for the underlying CLI |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
@@ -68,15 +68,18 @@ and the failure message shows what was tried.
 ## Loading the core on a machine with no `models.json`
 
 A pi on another machine may have no `flux3` provider configured at all. `/core use` fixes that
-without touching a file: it registers the provider with one model carrying the id pi is already
-using (`core`), pointing at the server the kit reached, and republishes it on every model refresh.
-So `/model` and Ctrl+P read `core` and it means whatever stack is resident. The load takes effect
-at once and is not written to disk.
+without touching a file: it registers the provider behind the model id pi already uses (`core`),
+pointing at the server the kit reached, and republishes it on every model refresh.
+
+Nothing is stack-specific. The server proxies `model: "core"` to whatever stack is resident, so pi
+sends the same id before and after a `/core <model>` switch, and the registration only carries the
+resident stack's context window and modalities. The load takes effect at once and is not written
+to disk.
 
 ```text
 /core          quick lookup — core=<id> mode=… residency=… leases=…
 /core <model>  switch: make that stack resident (id, alias, or unique prefix)
-/core use      pi's model id (core) means the resident stack, loaded now
+/core use      pi sends model=core, which the server proxies to the resident stack
 /core help     usage
 ```
 
