@@ -114,10 +114,15 @@ export function toCompletions(rows: StackRow[], options: CompleteOptions = {}): 
   return limited.map((row) => ({ value: row.id, label: stackLabel(row) }));
 }
 
-export const USAGE = `flux3 core — resident core status and switch
-
-  /core            show the resident core
-  /core <target>   switch by stack id, alias (core, qwen4-core, inkling-core), or unique prefix
-  /core help       this text
-
-A swap reloads weights and takes minutes; the command confirms by reading state back.`;
+export const USAGE = [
+  "flux3 core — what is resident, what to switch to, what pi uses",
+  "",
+  "  /core          quick lookup: core=<id> mode=… residency=… leases=…",
+  "  /core <model>  switch: make that stack resident, by id, alias (qwen4-core, inkling-core),",
+  "                 or unique prefix",
+  "  /core use      pi's model id (core) now means the resident stack — hot, no models.json edit",
+  "  /core help     this text",
+  "",
+  "A switch reloads weights and takes minutes; the command confirms by reading state back.",
+  "'core use' changes only this pi process; models.json still sets the configured default.",
+].join("\n");

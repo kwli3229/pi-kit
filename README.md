@@ -2,19 +2,16 @@
 
 A collection of pi slash commands. Each command is deterministic: it reads state, acts, and shows
 the result, with no model call. pi dispatches extension commands before the agent sees input, so
-`/core` and `/core-load` cost nothing to run.
+`/core` costs nothing to run: pi dispatches it before the agent sees input.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
-| `/core <target>` | Switch by stack id, alias (`core`, `qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
+| `/core <model>` | Switch: make that stack resident, by id, alias (`qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
+| `/core use` | Put the resident stack behind pi's model id, hot — no `models.json` edit. |
 | `/core help` | Usage for the underlying CLI |
-| `/core-load` | Hot-swap: the model id pi uses (`core`) now means the resident flux3 core |
-| `/core-load <target>` | Hot-swap that stack in instead: id, alias, or unique prefix |
-| `/core-load new <target>` | Add it as its own `flux3-core/<id>` entry instead |
-| `/core-load forget` | Drop the registrations |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
 
@@ -68,25 +65,24 @@ resolves the same name, with nothing set, and keeps working if the server's tail
 If MagicDNS is off on the peer, the chain falls through to the discovered address and loopback,
 and the failure message shows what was tried.
 
-## Hot-swapping the model behind `core`
+## Hot-loading the core on a machine with no `models.json`
 
-`/core-load` puts a flux3 stack behind **the model id pi is already using** — no `models.json`
-edit, no restart. It registers the provider that id lives under (`flux3-maya`) with one model
-carrying that same id, so `/model`, Ctrl+P, and the status line keep reading `core` while the
-endpoint behind it changes:
+A pi on another machine may have no `flux3` provider configured at all. `/core use` fixes that
+without touching a file: it registers the provider with one model carrying the id pi is already
+using (`core`), pointing at the server the kit reached, then republishes it on every model refresh.
+So `/model` and Ctrl+P read `core` and it means whatever stack is resident.
 
 ```text
-/core-load            core now means the resident core
-/core-load inkling    core now means that stack, by alias or prefix
-/core-load new qwen4  add it as its own flux3-core/<id> entry instead
-/core-load forget     drop both registrations
+/core          quick lookup — core=<id> mode=… residency=… leases=…
+/core <model>  switch: make that stack resident (id, alias, or unique prefix)
+/core use      pi's model id (core) means the resident stack — hot, this process only
+/core help     usage
 ```
 
-The context window comes from the stack's advertised `context_length`, and modalities narrow to
-what a pi model takes (text, image) — a stack serving video or audio loses those. The registration
-takes effect without a reload and lives in this pi process only, so `models.json` still decides
-what new sessions start on. It is applied on `session_start` too, meaning `/model` reads `core`
-and it means whatever is resident; a server down at startup stays quiet.
+`/core use` also runs on `session_start`, so a machine that opens pi with the server up has `core`
+already wired. Nothing is written to disk, and `models.json` — when there is one — still sets the
+configured default. Context window comes from the stack's advertised `context_length`; pi models
+take text and image, so a stack serving video or audio loses those.
 
 `PI_KIT_CORE_MAX_TOKENS` and `PI_KIT_CORE_MODEL_NAME` override the output ceiling and display name.
 

@@ -1,0 +1,66 @@
+/**
+ * The provider pi publishes `core` under, and the shape of the live catalog it publishes.
+ *
+ * `models.json` describes that provider statically. A provider registered from an extension takes
+ * over its model list for the process, which is how `/core use` makes `core` mean whatever stack
+ * is resident without editing any file. `refreshModels` keeps the list current afterwards, so a
+ * later `/core <model>` swap is visible to pi the next time it refreshes models.
+ */
+
+import type { ProviderConfig } from "@earendil-works/pi-coding-agent";
+import type { ChatModelConfig } from "./pi-model.ts";
+import { toChatModel, toProviderConfig, type ModelOptions } from "./pi-model.ts";
+import type { StackRow } from "./stacks.ts";
+
+/** Provider pi is configured with for `core`; the one a registration replaces. */
+export const PI_PROVIDER_ID = "flux3-maya";
+
+/** The model id pi selects. It never changes; only what sits behind it does. */
+export const PI_MODEL_ID = "core";
+
+export interface HotSwap {
+  /** Model id pi will publish for this provider. */
+  modelId: string;
+  /** One model, so pi's `/model` keeps reading `core` while the endpoint moves. */
+  model: ChatModelConfig;
+  provider: ProviderConfig;
+}
+
+/**
+ * The registration that puts `row` behind pi's model id. `baseUrl` is the base that answered, so
+ * pi talks to the server the kit reached rather than a configured address that may not answer.
+ */
+export function hotSwap(baseUrl: string, row: StackRow, options: ModelOptions = {}): HotSwap {
+  const model = { ...toChatModel(row, options), id: PI_MODEL_ID };
+  return {
+    modelId: PI_MODEL_ID,
+    model,
+    provider: { ...toProviderConfig(baseUrl, row, options), models: [model] },
+  };
+}
+
+/**
+ * What `refreshModels` publishes: the swap in force, or nothing before one is installed. Nothing
+ * is persisted, so `models.json` stays the file that describes the provider.
+ */
+export function catalog(): ChatModelConfig[] {
+  return current ? [current.model] : [];
+}
+
+/** The swap in force, once `/core use` or a startup publish has installed one. */
+export function currentSwap(): HotSwap | undefined {
+  return current;
+}
+
+/** Remember the swap so a model refresh republishes it. */
+export function adopt(swap: HotSwap): HotSwap {
+  current = swap;
+  return current;
+}
+
+let current: HotSwap | undefined;
+
+/** Test hook: forget the swap in force. */
+export function clearCurrent(): void {
+  current = undefined;
+}
