@@ -1,6 +1,6 @@
 {
   "name": "pi-kit",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "A collection of pi slash commands, starting with /core for the flux3 stack server.",
   "license": "MIT",
   "keywords": [

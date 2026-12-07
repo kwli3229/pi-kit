@@ -1,71 +1,95 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { PI_MODEL_ID, PI_PROVIDER_ID, adoptBinding, catalog, clearCurrent, currentBinding, buildPiProvider } from "../src/lib/pi-provider.ts";
-import type { StackRow } from "../src/lib/stacks.ts";
+import {
+  FALLBACK_CONTEXT_WINDOW,
+  PI_MODEL_ID,
+  PI_PROVIDER_ID,
+  buildPiProvider,
+  clearInstalled,
+  installProvider,
+  installedProvider,
+  publishedModels,
+} from "../src/lib/pi-provider.ts";
 
-const CORE: StackRow = {
-  id: "qwen4-35b-a3b-uncensored-nvfp4-basalt",
-  kind: "chat",
-  role: "core",
-  loaded: true,
-  input_modalities: ["text", "image", "video"],
-  context_length: 786_432,
-};
+const BASE = "http://ymarch.taildec51.ts.net:3333";
 
-afterEach(() => clearCurrent());
+afterEach(() => clearInstalled());
 
 describe("buildPiProvider", () => {
-  it("publishes the stack under pi's own model id, not the stack id", () => {
-    const swap = buildPiProvider("http://ymarch.taildec51.ts.net:3333", CORE);
-    assert.equal(swap.model.id, PI_MODEL_ID);
-    assert.equal(swap.modelId, "core");
-    assert.equal(PI_PROVIDER_ID, "flux3-maya");
-  });
-
-  it("carries the stack's context window and pi-acceptable inputs", () => {
-    const swap = buildPiProvider("http://base:3333", CORE);
-    assert.equal(swap.model.contextWindow, 786_432);
-    assert.deepEqual(swap.model.input, ["text", "image"]);
+  it("publishes one chat model named core, needing no stack row", () => {
+    // The point of the design: the server proxies `core`, so nothing has to be resident-aware.
+    const { modelId, provider } = buildPiProvider(BASE);
+    assert.equal(modelId, PI_MODEL_ID);
+    assert.equal(provider.models?.length, 1);
+    const model = provider.models?.[0] as { id: string; name: string; contextWindow: number };
+    assert.equal(model.id, "core");
+    assert.equal(model.name, "core");
+    assert.equal(model.contextWindow, FALLBACK_CONTEXT_WINDOW);
   });
 
   it("points pi at the base that answered, with the /v1 the API needs", () => {
-    assert.equal(buildPiProvider("http://base:3333/", CORE).provider.baseUrl, "http://base:3333/v1");
+    assert.equal(buildPiProvider(`${BASE}/`).provider.baseUrl, `${BASE}/v1`);
   });
 
-  it("offers exactly one model, so /model keeps reading core", () => {
-    const swap = buildPiProvider("http://base:3333", CORE);
-    assert.equal(swap.provider.models?.length, 1);
-    assert.equal((swap.provider.models?.[0] as { id: string }).id, PI_MODEL_ID);
+  it("carries the server's compatibility shape and a dummy key", () => {
+    const model = buildPiProvider(BASE).provider.models?.[0] as { compat: Record<string, unknown>; };
+    const provider = buildPiProvider(BASE).provider;
+    assert.equal(provider.api, "openai-completions");
+    assert.equal(provider.apiKey, "flux3-local");
+    assert.equal(model.compat.maxTokensField, "max_tokens");
+  });
+
+  it("takes the context window and label from options when given", () => {
+    const model = buildPiProvider(BASE, { contextWindow: 786_432, name: " core ", maxTokens: 8_192 })
+      .provider.models?.[0] as { contextWindow: number; name: string; maxTokens: number };
+    assert.equal(model.contextWindow, 786_432);
+    assert.equal(model.name, "core");
+    assert.equal(model.maxTokens, 8_192);
+  });
+
+  it("advertises only what a pi model can take", () => {
+    const model = buildPiProvider(BASE, { inputModalities: ["text", "image", "video", "audio"] })
+      .provider.models?.[0] as { input: string[] };
+    assert.deepEqual(model.input, ["text", "image"]);
+  });
+
+  it("is text-only when told the stack serves no image", () => {
+    const model = buildPiProvider(BASE, { inputModalities: ["text"] }).provider.models?.[0] as { input: string[] };
+    assert.deepEqual(model.input, ["text"]);
+  });
+
+  it("registers under the provider pi is configured with", () => {
+    assert.equal(PI_PROVIDER_ID, "flux3-maya");
   });
 });
 
-describe("adoptBinding / catalog / currentBinding", () => {
-  it("publishes nothing before a swap is installed", () => {
-    assert.equal(currentBinding(), undefined);
-    assert.deepEqual(catalog(), []);
+describe("installProvider / publishedModels", () => {
+  it("publishes nothing before a provider is installed", () => {
+    assert.equal(installedProvider(), undefined);
+    assert.deepEqual(publishedModels(), []);
   });
 
-  it("publishes the swap once adopted, so a refresh keeps it", () => {
-    adoptBinding(buildPiProvider("http://base:3333", CORE));
-    const published = catalog();
+  it("republishes the installed model on every refresh", () => {
+    installProvider(buildPiProvider(BASE, { contextWindow: 786_432 }));
+    const published = publishedModels();
     assert.equal(published.length, 1);
-    assert.equal(published[0]?.id, PI_MODEL_ID);
-    assert.equal(published[0]?.contextWindow, 786_432);
+    const model = published[0] as { id: string; name: string; contextWindow: number };
+    assert.equal(model.id, "core");
+    assert.equal(model.name, "core");
+    assert.equal(model.contextWindow, 786_432);
   });
 
-  it("republishes whatever was adopted last", () => {
-    adoptBinding(buildPiProvider("http://base:3333", CORE));
-    adoptBinding(buildPiProvider("http://base:3333", { ...CORE, id: "inkling-2-mini-uncensored-nvfp4-basalt", context_length: 262_144 }));
-    const published = catalog();
-    assert.equal(published.length, 1);
-    assert.equal(published[0]?.contextWindow, 262_144);
-    assert.equal(currentBinding()?.model.id, PI_MODEL_ID);
+  it("republishes whatever was installed last", () => {
+    installProvider(buildPiProvider(BASE, { contextWindow: 262_144 }));
+    installProvider(buildPiProvider(BASE, { contextWindow: 786_432 }));
+    const model = publishedModels()[0] as { contextWindow: number };
+    assert.equal(model.contextWindow, 786_432);
   });
 
-  it("forgets on clear, leaving pi to fall back to its own configuration", () => {
-    adoptBinding(buildPiProvider("http://base:3333", CORE));
-    clearCurrent();
-    assert.deepEqual(catalog(), []);
-    assert.equal(currentBinding(), undefined);
+  it("forgets on clear, leaving pi to its own configuration", () => {
+    installProvider(buildPiProvider(BASE));
+    clearInstalled();
+    assert.deepEqual(publishedModels(), []);
+    assert.equal(installedProvider(), undefined);
   });
 });

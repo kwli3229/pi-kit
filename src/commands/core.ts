@@ -16,13 +16,14 @@ import { defineCommand } from "../define.ts";
 import {
   PI_MODEL_ID,
   PI_PROVIDER_ID,
-  adoptBinding,
   buildPiProvider,
-  catalog as publishedModels,
-  currentBinding,
+  installProvider,
+  installedProvider,
+  publishedModels,
 } from "../lib/pi-provider.ts";
 import { server } from "../lib/server.ts";
 import { residentRow } from "../lib/pi-model.ts";
+import type { Client } from "../lib/client.ts";
 import {
   isConfirmed,
   resolveTarget,
@@ -37,14 +38,57 @@ const CORE_ROLE = "core";
 const MAX_COMPLETIONS = 50;
 const CONFIRM_POLL_MS = 2_000;
 const USE = "use";
-
+/** How long `/core use` waits for the probe before installing unverified. */
+const PROBE_MS = 5_000;
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Resolve, or undefined once `ms` elapses — never reject, so a slow server only costs time. */
+async function withTimeout<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+/** What one probe tells the install: the resident core's size and what it accepts. */
+export interface CoreProbe {
+  /** Resident stack id, for the confirmation line. */
+  stack: string;
+  contextWindow?: number;
+  inputModalities?: string[];
+}
+
+/**
+ * One read of the catalog and the runtime: it proves the base answers, and reports the resident
+ * core so pi's model is sized from what the server actually serves. Never throws — the caller
+ * installs unverified when it comes back undefined.
+ */
+export async function probeCore(client: Client): Promise<CoreProbe | undefined> {
+  try {
+    const [rows, runtime] = await Promise.all([client.models(), client.runtime()]);
+    const row = residentRow(rows, runtime);
+    return {
+      stack: row?.id ?? runtime.core ?? "core",
+      contextWindow: row?.context_length ?? row?.form?.context_length,
+      inputModalities: row?.input_modalities,
+    };
+  } catch {
+    return undefined;
+  }
+}
 
 export default function coreCommand(pi: ExtensionAPI): void {
   // One client for the process, so the base that answered is the one pi is pointed at.
   const { client, catalog, config: settings } = server();
 
-  /** Positive integers from the environment, for the two knobs a stack may need. */
+  /** Options for the model pi publishes: the label and output ceiling, from the environment. */
   const modelOptions = () => ({
     maxTokens: positiveInt(process.env.PI_KIT_CORE_MAX_TOKENS),
     name: process.env.PI_KIT_CORE_MODEL_NAME,
@@ -65,13 +109,37 @@ export default function coreCommand(pi: ExtensionAPI): void {
     }
   }
 
-  /** Load the provider behind pi's model id. pi shows `core`; the resident stack is what it routes to. */
-  function publish(row: StackRow): string {
-    const binding = adoptBinding(buildPiProvider(client.baseUrl(), row, modelOptions()));
-    pi.registerProvider(PI_PROVIDER_ID, { ...binding.provider, refreshModels: async () => publishedModels() });
+  /**
+   * Install the provider behind pi's model id: one probe, then the registration.
+   *
+   * The probe is what makes the confirmation true. It reads the catalog once, so the base URL is
+   * known to answer before pi is pointed at it, and the resident stack's advertised context length
+   * sizes the model. Registration itself touches no disk and no server: pi sends `core`, and the
+   * server proxies that to whatever is resident.
+   *
+   * A probe that fails still installs — a machine should be able to queue work — but the line says
+   * the address is unverified rather than implying it was reached.
+   */
+  async function install(): Promise<string> {
+    const probe = await withTimeout(probeCore(client), PROBE_MS);
+    const built = installProvider(
+      buildPiProvider(client.baseUrl(), {
+        ...modelOptions(),
+        contextWindow: probe?.contextWindow,
+        inputModalities: probe?.inputModalities,
+      }),
+    );
+    const model = built.provider.models?.[0] as { contextWindow: number; name: string };
+    pi.registerProvider(PI_PROVIDER_ID, {
+      ...built.provider,
+      refreshModels: async () => publishedModels(),
+    });
     catalog.invalidate();
-    // Report what pi will display and what it will reach, not the stack's long id as a name.
-    return `${PI_PROVIDER_ID}/${binding.modelId} — ${binding.model.contextWindow} ctx, shown as ${binding.model.name}, proxied to ${row.id}`;
+
+    const reached = probe
+      ? `${probe.stack} resident`
+      : `unverified — nothing answered ${client.baseUrl()}`;
+    return `${PI_PROVIDER_ID}/${PI_MODEL_ID} — ${model.contextWindow} ctx, shown as ${model.name}, ${reached}`;
   }
 
   defineCommand(pi, {
@@ -92,26 +160,20 @@ export default function coreCommand(pi: ExtensionAPI): void {
         return;
       }
 
-      // /core use — no switch and no wait: the provider exists, pointing at the server, and
-      // pi's `core` is proxied to whatever is resident. The row only supplies size and modalities.
+      // /core use — probe once, then install. Quick fire: no argument, no switch, no wait on a
+      // weight load. pi's inference then goes to the core endpoint whatever stack is resident.
       if (target === USE) {
-        const rows = await client.models();
-        const runtime = await client.runtime();
-        const row = residentRow(rows, runtime);
-        if (!row) {
-          ctx.ui.notify(`nothing resident to use (${runtime.mode ?? "unknown mode"}) — /core <model> first`, "error");
-          return;
-        }
-        const line = publish(row);
-        ctx.ui.notify(line, "info");
+        ctx.ui.notify(`probing ${client.baseUrl()} …`, "info");
+        ctx.ui.notify(await install(), "info");
         return;
       }
 
       // /core — the quick lookup.
       if (target === "") {
         const runtime = await client.runtime();
-        const binding = currentBinding();
-        const behind = binding?.model ? ` pi: ${binding.modelId}=${binding.model.contextWindow}ctx` : "";
+        const binding = installedProvider();
+        const model = binding?.provider.models?.[0] as { contextWindow?: number } | undefined;
+        const behind = model?.contextWindow ? ` pi=${PI_MODEL_ID}(${model.contextWindow}ctx)` : "";
         ctx.ui.notify(`${runtimeLine(runtime)}${behind}`, "info");
         return;
       }
@@ -126,19 +188,16 @@ export default function coreCommand(pi: ExtensionAPI): void {
       await client.swap(swapEndpoint(row), row.id);
       ctx.ui.notify(await confirm(row), "info");
 
-      // If pi's model already points at the server, keep it honest about what it now means.
-      if (currentBinding()) publish(row);
+      // pi's model is already pointed at the server, so re-probe: the new resident core sizes it.
+      if (installedProvider()) ctx.ui.notify(await install(), "info");
     },
   });
 
-  // Load the resident core at startup so pi's `core` means whatever is loaded. Quiet on
-  // failure: a server that is down when pi starts is normal, and /core reports it on demand.
+  // Install at startup so a fresh pi is inference-ready without asking. Quiet on failure: a
+  // server that is down when pi starts is normal, and /core use reports it on demand.
   pi.on("session_start", async (_event, ctx) => {
     try {
-      const rows = await client.models();
-      const runtime = await client.runtime();
-      const row = residentRow(rows, runtime);
-      if (row) publish(row);
+      await install();
     } catch {
       void ctx;
     }
@@ -150,4 +209,3 @@ function positiveInt(raw: string | undefined): number | undefined {
   const value = Number(raw);
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
-

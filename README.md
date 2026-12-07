@@ -10,7 +10,7 @@ the result, with no model call. pi dispatches extension commands before the agen
 |---|---|
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
 | `/core <model>` | Switch: make that stack resident, by id, alias (`qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
-| `/core use` | Load the provider behind pi's model id: pi sends `core`, the server proxies it. Nothing is written to disk. |
+| `/core use` | Probe the server, then point pi's inference at the core endpoint. Quick fire, no argument, nothing written to disk. |
 | `/core help` | Usage for the underlying CLI |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
@@ -71,16 +71,22 @@ A pi on another machine may have no `flux3` provider configured at all. `/core u
 without touching a file: it registers the provider behind the model id pi already uses (`core`),
 pointing at the server the kit reached, and republishes it on every model refresh.
 
+`/core use` probes the server once, then registers. The probe is what makes the confirmation true:
+the base URL is known to answer before pi is pointed at it, and the resident core's advertised
+`context_length` sizes the model. If nothing answers within five seconds it still installs — so a
+machine can queue work — but the line says the address is **unverified** rather than implying it was
+reached.
+
 Nothing is stack-specific. The server proxies `model: "core"` to whatever stack is resident, so pi
-sends the same id before and after a `/core <model>` switch, and **displays `core`** rather than the
-stack's long id. The registration carries only what pi needs to size a request: the resident
-stack's context window and modalities. The load takes effect at once and is not written to disk.
-`PI_KIT_CORE_MODEL_NAME` overrides the label when you want the stack's name on screen instead.
+sends the same id before and after a `/core <model>` switch and **displays `core`** rather than the
+stack's long id. The registration takes effect at once, is republished on every model refresh, and
+is not written to disk; a `/core <model>` switch re-probes so the new core sizes it.
+`PI_KIT_CORE_MODEL_NAME` and `PI_KIT_CORE_MAX_TOKENS` override the label and the output ceiling.
 
 ```text
 /core          quick lookup — core=<id> mode=… residency=… leases=…
 /core <model>  switch: make that stack resident (id, alias, or unique prefix)
-/core use      pi sends model=core, which the server proxies to the resident stack
+/core use      probe the server, then point pi's inference at the core endpoint
 /core help     usage
 ```
 

@@ -26,12 +26,12 @@ const CORE: StackRow = {
 
 describe("toPiInput", () => {
   it("keeps text and image, drops what a pi model cannot take", () => {
-    assert.deepEqual(toPiInput(CORE), ["text", "image"]);
+    assert.deepEqual(toPiInput(CORE.input_modalities), ["text", "image"]);
   });
 
   it("is text-only when the stack serves no image", () => {
-    assert.deepEqual(toPiInput({ id: "tts", input_modalities: ["text", "audio"] }), ["text"]);
-    assert.deepEqual(toPiInput({ id: "bare" }), ["text"]);
+    assert.deepEqual(toPiInput(["text", "audio"]), ["text"]);
+    assert.deepEqual(toPiInput(undefined), ["text"]);
   });
 });
 

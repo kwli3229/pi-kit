@@ -35,13 +35,14 @@ export interface ModelOptions {
   maxTokens?: number;
   /** Display name; defaults to the model id, so pi shows `core` rather than a stack id. */
   name?: string;
+  /** Modalities to advertise. Defaults to what the stack serves. */
+  inputModalities?: string[];
 }
 
 /** Pi models take text and image only, however many modalities the stack serves. */
-export function toPiInput(row: StackRow): ("text" | "image")[] {
-  const served = row.input_modalities ?? [];
+export function toPiInput(served: string[] | undefined): ("text" | "image")[] {
   const input: ("text" | "image")[] = ["text"];
-  if (served.includes("image")) input.push("image");
+  if (served?.includes("image")) input.push("image");
   return input;
 }
 
@@ -67,7 +68,7 @@ export function toChatModel(row: StackRow, options: ModelOptions = {}): ChatMode
     // The display name follows the id, so pi reads `core` and not a stack id.
     name: toModelName(row.id, options),
     reasoning: true,
-    input: toPiInput(row),
+    input: toPiInput(row.input_modalities),
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: toContextWindow(row),
     maxTokens: options.maxTokens ?? DEFAULT_MAX_TOKENS,

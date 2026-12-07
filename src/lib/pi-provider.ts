@@ -1,81 +1,87 @@
 /**
- * The provider pi publishes `core` under, and the shape of the live catalog it publishes.
+ * The provider pi publishes `core` under, and what it publishes.
  *
- * `models.json` describes that provider statically. A provider registered from an extension takes
- * over its model list, which is how `/core use` makes `core` mean whatever stack is resident
- * without editing any file — including on a machine that has no `models.json` entry to begin with.
- * `refreshModels` keeps the list current afterwards, so a later `/core <model>` switch is visible
- * to pi the next time it refreshes models.
+ * pi sends `model: "core"`; the flux3 server proxies that to whatever stack is resident, and it
+ * lists a `core` row of its own. So the registration is static: no stack id, no residency check,
+ * nothing to wait for. `/core use` installs it and pi can do inference at once.
  */
 
 import type { ProviderConfig } from "@earendil-works/pi-coding-agent";
-import type { ChatModelConfig } from "./pi-model.ts";
-import { toChatModel, toModelName, toProviderConfig, type ModelOptions } from "./pi-model.ts";
-import type { StackRow } from "./stacks.ts";
+import { CORE_API_KEY, CORE_PROVIDER_NAME, FLUX3_COMPAT, toPiInput, type ModelOptions } from "./pi-model.ts";
 
-/** Provider pi is configured with for `core`; the one a registration replaces. */
+/** Provider pi publishes `core` under; a registration replaces it for the process. */
 export const PI_PROVIDER_ID = "flux3-maya";
 
-/**
- * The model id pi sends. The server treats `core` as a proxy for whatever stack is resident, so
- * neither `/core use` nor a later switch has to republish a different id: pi keeps sending this
- * one and the server routes it. Verified — a completion asked for `core` comes back labelled with
- * the resident stack's own id.
- */
+/** The model id pi sends and displays. The server resolves it to the resident stack. */
 export const PI_MODEL_ID = "core";
 
-export interface PiProviderBinding {
-  /** Model id pi will publish for this provider. */
+export interface PiProvider {
+  /** Model id pi publishes; also the label, so pi shows `core` and not a stack id. */
   modelId: string;
-  /** One model, so pi's `/model` keeps reading `core` while the endpoint moves. */
-  model: ChatModelConfig;
+  /** Registration for `pi.registerProvider()`, including the live catalog callback. */
   provider: ProviderConfig;
 }
 
+export interface PiProviderOptions extends ModelOptions {
+  /** Context window. Defaults to what the kit verified against the server. */
+  contextWindow?: number;
+}
+
 /**
- * The registration behind pi's model id. `row` supplies the resident stack's context window and
- * modalities, which is all pi needs to size a request; the id stays `core` because the server
- * proxies it. `baseUrl` is the base that answered, so pi talks to the server the kit reached.
+ * The default context window: the resident core's advertised size when the kit could read one,
+ * else a conservative floor. A wrong window only affects how much pi packs into a request, so it
+ * is never worth blocking a load on discovering it.
  */
-export function buildPiProvider(baseUrl: string, row: StackRow, options: ModelOptions = {}): PiProviderBinding {
-  // Both id and display name are pi's proxy name, not the stack's: the server routes `core` to
-  // whatever is resident, and pi shows `core` while it does.
-  // Both id and display name are pi's proxy name, not the stack's: the server routes `core` to
-  // whatever is resident, and pi shows `core` while it does.
-  const model: ChatModelConfig = {
-    ...toChatModel(row, options),
+export const FALLBACK_CONTEXT_WINDOW = 131_072;
+
+/** The registration behind pi's model id: one chat model, `core`, pointed at the server. */
+export function buildPiProvider(baseUrl: string, options: PiProviderOptions = {}): PiProvider {
+  const name = options.name?.trim() || PI_MODEL_ID;
+  const model = {
+    type: "chat" as const,
     id: PI_MODEL_ID,
-    name: toModelName(PI_MODEL_ID, options),
+    name,
+    reasoning: true,
+    input: toPiInput(options.inputModalities ?? ["text", "image"]),
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+    contextWindow: options.contextWindow ?? FALLBACK_CONTEXT_WINDOW,
+    maxTokens: options.maxTokens ?? 40_000,
+    compat: FLUX3_COMPAT,
   };
   return {
     modelId: PI_MODEL_ID,
-    model,
-    provider: { ...toProviderConfig(baseUrl, row, options), models: [model] },
+    provider: {
+      name: CORE_PROVIDER_NAME,
+      baseUrl: `${baseUrl.replace(/\/+$/, "")}/v1`,
+      apiKey: CORE_API_KEY,
+      api: "openai-completions",
+      models: [model],
+    },
   };
 }
 
 /**
- * What `refreshModels` publishes: the binding in force, or nothing before one is installed.
- * Nothing is persisted, so `models.json` — when there is one — keeps describing the provider.
+ * Remember a provider so a model refresh republishes it. Nothing is persisted: `models.json`, when
+ * there is one, keeps describing the provider.
  */
-export function catalog(): ChatModelConfig[] {
-  return current ? [current.model] : [];
+let installed: PiProvider | undefined;
+
+export function installProvider(provider: PiProvider): PiProvider {
+  installed = provider;
+  return provider;
 }
 
-/** The binding in force, once `/core use` or a startup publish has installed one. */
-export function currentBinding(): PiProviderBinding | undefined {
-  return current;
+export function installedProvider(): PiProvider | undefined {
+  return installed;
 }
 
-/** Remember the binding so a model refresh republishes it. */
-export function adoptBinding(binding: PiProviderBinding): PiProviderBinding {
-  current = binding;
-  return current;
+/** The catalog to publish on refresh: the installed model, or nothing before one is installed. */
+export function publishedModels(): Array<NonNullable<ProviderConfig["models"]>[number]> {
+  const model = installed?.provider.models?.[0];
+  return model ? [model] : [];
 }
 
-let current: PiProviderBinding | undefined;
-
-/** Test hook: forget the binding in force. */
-export function clearCurrent(): void {
-  current = undefined;
+/** Test hook: forget the installed provider. */
+export function clearInstalled(): void {
+  installed = undefined;
 }

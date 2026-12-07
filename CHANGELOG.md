@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.10.0] - 2026-12-08
+
+`/core use` is quick fire: probe once, then pi is inference-ready.
+
+- One probe reads the catalog and runtime, so the base URL is verified before pi is pointed at it
+  and the resident core's `context_length` sizes the model. Five-second ceiling.
+- A probe that fails still installs, so a machine can queue work, but the confirmation says the
+  address is unverified instead of implying it was reached.
+- The registration needs no stack row: pi sends `core`, the server proxies it, and pi displays
+  `core`. `/core <model>` re-probes after switching so the new core sizes pi's model.
+- `probeCore()` is exported and total — it never throws, which is what makes the install unconditional.
+- Startup installs the same way, quietly.
+
 ## [0.9.0] - 2026-12-08
 
 The model pi displays is `core`, not the stack behind it.
