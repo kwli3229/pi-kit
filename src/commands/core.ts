@@ -12,7 +12,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { defineCommand } from "../define.ts";
+import { defineCommand, type CommandContext } from "../define.ts";
 import {
   PI_MODEL_ID,
   PI_PROVIDER_ID,
@@ -40,6 +40,11 @@ const CONFIRM_POLL_MS = 2_000;
 const USE = "use";
 /** How long `/core use` waits for the probe before installing unverified. */
 const PROBE_MS = 5_000;
+/** How long it waits for the catalogue to publish a registration made moments ago. */
+const REGISTRY_MS = 5_000;
+
+/** How far selection got: chosen, registered-but-refused, or not in the catalogue yet. */
+type SelectOutcome = "selected" | "registered" | "unpublished";
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Resolve, or undefined once `ms` elapses — never reject, so a slow server only costs time. */
@@ -142,6 +147,26 @@ export default function coreCommand(pi: ExtensionAPI): void {
     return `${PI_PROVIDER_ID}/${PI_MODEL_ID} — ${model.contextWindow} ctx, shown as ${model.name}, ${reached}`;
   }
 
+  /**
+   * Select the model this command installed, so the session is inference-ready and not merely
+   * configured. A registration from a command handler is published immediately, but the catalogue
+   * is a snapshot: one refresh covers the case where it has not landed yet.
+   *
+   * Returns how far it got, because "registered but not selected" is worth saying out loud —
+   * pi refuses a selection whose provider has no configured credentials.
+   */
+  async function select(ctx: CommandContext): Promise<SelectOutcome> {
+    const registry = ctx.modelRegistry;
+    if (!registry) return "unpublished";
+    let model = registry.find(PI_PROVIDER_ID, PI_MODEL_ID);
+    if (!model && registry.refresh) {
+      await withTimeout(registry.refresh(), REGISTRY_MS);
+      model = registry.find(PI_PROVIDER_ID, PI_MODEL_ID);
+    }
+    if (!model) return "unpublished";
+    return (await pi.setModel(model as Parameters<ExtensionAPI["setModel"]>[0])) ? "selected" : "registered";
+  }
+
   defineCommand(pi, {
     name: "core",
     description: "flux3 core: /core status, /core <model> switch, /core use it in pi",
@@ -160,11 +185,19 @@ export default function coreCommand(pi: ExtensionAPI): void {
         return;
       }
 
-      // /core use — probe once, then install. Quick fire: no argument, no switch, no wait on a
-      // weight load. pi's inference then goes to the core endpoint whatever stack is resident.
+      // /core use — probe once, install, then select. Quick fire: no argument, no switch, no wait
+      // on a weight load. pi's inference then goes to the core endpoint whatever is resident.
       if (target === USE) {
         ctx.ui.notify(`probing ${client.baseUrl()} …`, "info");
-        ctx.ui.notify(await install(), "info");
+        const line = await install();
+        const outcome = await select(ctx);
+        const tail =
+          outcome === "selected"
+            ? " — selected for this session"
+            : outcome === "registered"
+              ? " — registered; no credentials configured, select it with /model"
+              : " — registered; pi has not published it yet, try /model";
+        ctx.ui.notify(`${line}${tail}`, "info");
         return;
       }
 

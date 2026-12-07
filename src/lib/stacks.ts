@@ -120,7 +120,7 @@ export const USAGE = [
   "  /core          quick lookup: core=<id> mode=… residency=… leases=…",
   "  /core <model>  switch: make that stack resident, by id, alias (qwen4-core, inkling-core),",
   "                 or unique prefix",
-  "  /core use      probe the server, then point pi's inference at the core endpoint",
+  "  /core use      probe the server, point pi's inference at the core endpoint, and select it",
   "  /core help     this text",
   "",
   "A switch reloads weights and takes minutes; the command confirms by reading state back.",

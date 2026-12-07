@@ -3,6 +3,8 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 /** Pi's model catalogue, for commands that register a model and then select it. */
 export interface ModelRegistryLike {
   find(provider: string, modelId: string): unknown;
+  /** Reload the catalogue. A registration made moments ago may not be published yet. */
+  refresh?(): Promise<unknown>;
 }
 
 /**

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.11.0] - 2026-12-08
+
+`/core use` selects the model too, so a fresh pi is inference-ready in one command.
+
+- After installing, `/core use` calls `pi.setModel()` on the model it registered. When the
+  catalogue has not published it yet, one `modelRegistry.refresh()` is attempted first.
+- The confirmation says how far it got: selected, registered-but-refused (pi found no configured
+  credentials), or registered-but-unpublished. `/model` is the fallback in both cases.
+- Selection happens only on the explicit command, not on `session_start`, so a session that already
+  chose another provider keeps its choice.
+
 ## [0.10.0] - 2026-12-08
 
 `/core use` is quick fire: probe once, then pi is inference-ready.

@@ -10,7 +10,7 @@ the result, with no model call. pi dispatches extension commands before the agen
 |---|---|
 | `/core` | Show the resident flux3 core: `core=<id> mode=… residency=… leases=…` |
 | `/core <model>` | Switch: make that stack resident, by id, alias (`qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
-| `/core use` | Probe the server, then point pi's inference at the core endpoint. Quick fire, no argument, nothing written to disk. |
+| `/core use` | Probe the server, point pi's inference at the core endpoint, and select it for the session. Quick fire, no argument, nothing written to disk. |
 | `/core help` | Usage for the underlying CLI |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
@@ -83,10 +83,16 @@ stack's long id. The registration takes effect at once, is republished on every 
 is not written to disk; a `/core <model>` switch re-probes so the new core sizes it.
 `PI_KIT_CORE_MODEL_NAME` and `PI_KIT_CORE_MAX_TOKENS` override the label and the output ceiling.
 
+It also selects the model, so the session is inference-ready rather than merely configured. When pi
+will not take the selection — no configured credentials for the provider, or the catalogue has not
+published the registration yet — the line says which, and `/model` is the fallback. A refresh of the
+catalogue is attempted first, under a five-second ceiling, so a registration made moments ago still
+lands.
+
 ```text
 /core          quick lookup — core=<id> mode=… residency=… leases=…
 /core <model>  switch: make that stack resident (id, alias, or unique prefix)
-/core use      probe the server, then point pi's inference at the core endpoint
+/core use      probe, point pi at the core endpoint, and select it
 /core help     usage
 ```
 
