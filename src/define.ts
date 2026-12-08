@@ -14,10 +14,17 @@ export interface ModelRegistryLike {
 export interface CommandContext {
   ui: {
     notify(message: string, level?: "info" | "error" | "warning"): void;
+    /**
+     * Ask the user to pick one of `options`; resolves to the chosen option or undefined when
+     * they cancel (Escape). Optional so commands that never ask can run under a stub.
+     */
+    select?(title: string, options: string[]): Promise<string | undefined>;
   };
   modelRegistry?: ModelRegistryLike;
   /** The model this session is selecting, for commands that put a stack behind its id. */
   model?: { id: string; provider?: string };
+  /** The session branch, for commands that read the last assistant answer. */
+  sessionManager?: { getBranch(): unknown[] };
 }
 
 export interface CommandSpec {

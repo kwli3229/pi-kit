@@ -1,5 +1,50 @@
 # Changelog
 
+## [0.14.0] - 2026-12-08
+
+The kit now carries the whole setup, so `pi install` of one package replaces a list of personal
+installs.
+
+- Added as dependencies and loaded as extensions: `@lucascardozo/pi-edit-guard` and `pi-web-access`.
+- They left `~/.pi/agent/settings.json` in the same step. Keeping both copies means pi skips one of
+  them: a tool name has one owner.
+- `pi-rtk-optimizer`, `@ff-labs/pi-fff` and `pi-ocr` are not part of the kit, and are not installed
+  anywhere else either. Their tools — output compaction and command rewriting, `ffgrep`/`fffind`,
+  `pi_ocr` — are simply gone; install them yourself if a project needs them.
+- The kit's own pieces moved in with it: `src/extensions/taskpad.ts` (the `taskpad` tool and
+  `/tasks`) and `skills/orgwriter`, both declared in the manifest. `taskpad.ts` gained the three
+  guards its host project's `tsconfig.json` now demands — `noUncheckedIndexedAccess` on the org
+  parse, and a result for an unknown tool action.
+- Herdr's `herdr-agent-state.ts` and the `ax` skill symlink stay in `~/.pi/agent/`: Herdr overwrites
+  the first, and the second is shared with other agents through `~/.agents/skills/`.
+
+## [0.13.0] - 2026-12-08
+
+The kit is a bundle: seven more extensions install with it and load from their `node_modules`
+resource paths, so one `pi install` covers the set instead of seven.
+
+- Added as dependencies and loaded as extensions: `pi-herdr-bridge`, `pi-herdr-agents`,
+  `pi-better-edit`, `pi-linter`, `pi-btw`, `pi-intercom`, `@tintinweb/pi-subagents`.
+- Their skills are declared too — `pi-herdr-agents`, `pi-btw`, `pi-intercom` and
+  `@tintinweb/pi-subagents` — because a `node_modules` resource path loads only the file it names.
+- One owner per tool: pi skips a second extension that registers a taken tool name. A package the
+  kit bundles must therefore stop being a personal or project install, or the other copy is the one
+  that fails to load.
+- `test/manifest.test.ts` guards the manifest: every declared extension and skill path exists, every
+  `node_modules` extension has a dependency behind it, and host-provided packages stay out of
+  `dependencies`.
+
+## [0.12.0] - 2026-12-08
+
+`/copy-block` is now provided by the `@joelazar/pi-copy-block` dependency instead of a local
+implementation.
+
+- pi-kit declares `@joelazar/pi-copy-block` in `dependencies` and loads its extension from the
+  `node_modules` resource path.
+- `/copy-block` scans the last ten assistant replies and grabs every fenced code block and every
+  `bash` tool-call argument. One match copies at once; several open a picker with a preview pane.
+- The local `/copy-part` command is removed; `/copy-block` replaces it.
+
 ## [0.11.0] - 2026-12-08
 
 `/core use` selects the model too, so a fresh pi is inference-ready in one command.

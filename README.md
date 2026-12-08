@@ -12,11 +12,68 @@ the result, with no model call. pi dispatches extension commands before the agen
 | `/core <model>` | Switch: make that stack resident, by id, alias (`qwen4-core`, `inkling-core`), or unique prefix. Blocks while weights reload, then prints the confirmed line. |
 | `/core use` | Probe the server, point pi's inference at the core endpoint, and select it for the session. Quick fire, no argument, nothing written to disk. |
 | `/core help` | Usage for the underlying CLI |
+| `/copy-block` | Copy a code block out of pi's recent replies to the clipboard — from our `@joelazar/pi-copy-block` dependency, not a local implementation. Reads the last ten replies and grabs every fenced code block and every `bash` tool-call argument. One match goes straight to the clipboard; several open a picker with a preview pane. |
 
 Tab-completion lists core candidates as `id — kind/role (loaded)`.
 
+`/copy-block` is provided by the pinned `@joelazar/pi-copy-block` dependency, not by pi-kit itself.
+
+## Bundled extensions
+
+The kit is the setup: one `pi install` and the machine has every extension and skill it runs on.
+Pi pulls the `dependencies` below and loads each one from its `node_modules` resource path, so
+nothing is installed one package at a time.
+
+| Package | What arrives | Declared as |
+|---|---|---|
+| `@joelazar/pi-copy-block` | `/copy-block` | extension |
+| `pi-herdr-bridge` | Herdr waiting-for-user state for pi's blocking prompts | extension |
+| `pi-herdr-agents` | asynchronous subagents in Herdr, optional git worktrees | extension + skill |
+| `pi-better-edit` | hash-anchored `read` / `edit` / `undo_last_edit` | extension |
+| `pi-linter` | inline input linter above the editor | extension |
+| `pi-btw` | `/btw` side conversations | extension + skill |
+| `pi-intercom` | session-to-session messaging | extension + skill |
+| `@tintinweb/pi-subagents` | `Agent` / `SubagentWorkflow` / result + steer tools | extension + skill |
+| `@lucascardozo/pi-edit-guard` | guards malformed edits before they land | extension |
+| `pi-web-access` | `web_search` / `fetch_content` / `source_check` and friends | extension |
+
+Skills are declared too, so a bundled package keeps the skills it shipped with — a `node_modules`
+resource path loads exactly the file it names, and nothing else.
+
+**One owner per tool.** Pi refuses a second extension that registers a tool name already taken, and
+the loser is skipped with an error at startup. So a package the kit bundles must not also be a
+personal or project install: drop it from `~/.pi/agent/settings.json` (or `.pi/settings.json`), and
+let the kit be the single source. `pi remove npm:<name>` does that in one step. Check with
+`pi --help`, which loads every extension and prints each conflict; a clean run means one owner each.
+`test/manifest.test.ts` fails when a declared resource path is missing or when a bundled extension
+has no dependency behind it.
+
+**Peer ranges.** Host-provided packages — `@earendil-works/pi-ai`, `pi-agent-core`,
+`pi-coding-agent`, `pi-tui`, `typebox` — stay in `peerDependencies` at `"*"` and out of
+`dependencies`. A physical copy of one can bypass pi's module mapping and create duplicate classes
+and registries.
+
+## What the kit owns
+
+The kit keeps the parts of a setup that are yours, not a vendor's, next to the code that uses them:
+
+```text
+src/commands/    slash commands, including /core
+src/extensions/  extensions written for this setup — today: taskpad (the taskpad tool, /tasks)
+skills/          skills written for this setup — today: orgwriter
+```
+
+Both directories are declared in the manifest, so they load wherever the kit is installed and travel
+with it. Two things stay outside on purpose:
+
+- `~/.pi/agent/extensions/herdr-agent-state.ts` — Herdr installs it and overwrites it on update.
+- `~/.pi/agent/skills/ax` — a symlink into `~/.agents/skills/ax`, shared with other agents. Copying
+  it here would fork a skill that is meant to have one copy.
+
 ## Install
 
+The bundled extensions in the table above are `dependencies`, so they arrive with the source and
+need no second command.
 ```bash
 pi install git:github.com/kwli3229/pi-kit     # personal
 pi install git:github.com/kwli3229/pi-kit -l  # this project only, after trust
