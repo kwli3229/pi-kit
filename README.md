@@ -43,10 +43,27 @@ resource path loads exactly the file it names, and nothing else.
 **One owner per tool.** Pi refuses a second extension that registers a tool name already taken, and
 the loser is skipped with an error at startup. So a package the kit bundles must not also be a
 personal or project install: drop it from `~/.pi/agent/settings.json` (or `.pi/settings.json`), and
-let the kit be the single source. `pi remove npm:<name>` does that in one step. Check with
-`pi --help`, which loads every extension and prints each conflict; a clean run means one owner each.
-`test/manifest.test.ts` fails when a declared resource path is missing or when a bundled extension
-has no dependency behind it.
+let the kit be the single source. Check with `pi --help`, which loads every extension and prints
+each conflict; a clean run means one owner each. `test/manifest.test.ts` fails when a declared
+resource path is missing or when a bundled extension has no dependency behind it.
+
+A machine that installed extensions one at a time and then installed the kit is in exactly that
+state, and the dedupe script finds the wreckage:
+
+```bash
+npm run dedupe           # plan: what to retire, from personal and project settings
+npm run dedupe:apply     # pi remove each one
+npm run dedupe -- --agent-dir ~/.config/pi
+```
+
+It reports two shapes. An `npm:` install the kit also bundles is retired — the kit's copy owns the
+tool. And a package declared twice through sources pi treats as distinct — a local path beside a git
+source for the same kit — is *reported, not removed*, because which copy to keep is your call; it
+exits non-zero so a script can gate on it. `pi remove` matches on the resolved path, so the script
+hands it absolute forms. The plan itself is `src/lib/dedupe.ts`, tested without pi or a disk.
+
+Packages outside the kit are left alone: `pi-ocr`, `@ff-labs/pi-fff` and `pi-rtk-optimizer` are
+deliberately not bundled, so a personal install of them stands.
 
 **Peer ranges.** Host-provided packages — `@earendil-works/pi-ai`, `pi-agent-core`,
 `pi-coding-agent`, `pi-tui`, `typebox` — stay in `peerDependencies` at `"*"` and out of
@@ -163,8 +180,11 @@ take text and image, so a stack serving video or audio loses those.
 
 ```text
 src/commands/   one file per slash command; each default-exports a register function
-src/lib/        client (HTTP), stacks (pure domain logic), cache (TTL), config (env)
+src/extensions/ extensions written for this setup — taskpad
+src/lib/        client (HTTP), stacks (pure domain logic), cache (TTL), config (env), dedupe
 src/define.ts   defineCommand(): registration boilerplate and error handling
+skills/         skills written for this setup — orgwriter
+scripts/        kit-dedupe.mjs: retire the installs the kit supersedes
 test/           node:test; lib modules are pure, so no pi runtime or server needed
 ```
 

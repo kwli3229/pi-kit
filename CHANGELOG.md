@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.15.0] - 2026-12-08
+
+A bundled kit and the installs it supersedes collide: pi gives a tool name one owner and skips the
+loser with an error at startup. `kit-dedupe` retires the superseded ones in one command, so a second
+machine of the tailnet does not have to be fixed by hand.
+
+- `scripts/kit-dedupe.mjs` plans and applies: `npm run dedupe` to see it, `npm run dedupe:apply` to
+  run `pi remove`. Reads personal and project settings, and takes `--agent-dir` for a machine whose
+  agent dir is not `~/.pi/agent` — `~/.config/pi` on macOS.
+- Retires an `npm:` install the kit also bundles. Reports a package declared twice through sources
+  pi treats as distinct — a local path beside a git source for one kit — and leaves the choice, with
+  a non-zero exit for a script to gate on.
+- The plan is `src/lib/dedupe.ts`: `planDedupe`, `conflictingCopies`, `npmPackageName`. Pure, with
+  the name resolver injected, so seven tests cover it without pi or a disk.
+- Packages outside the kit are untouched: `pi-ocr`, `@ff-labs/pi-fff` and `pi-rtk-optimizer` are not
+  bundled, so a personal install of them stands.
+
 ## [0.14.0] - 2026-12-08
 
 The kit now carries the whole setup, so `pi install` of one package replaces a list of personal

@@ -1,6 +1,6 @@
 {
   "name": "pi-kit",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "One package for a whole pi setup: /core, and every extension and skill the setup runs on.",
   "license": "MIT",
   "keywords": [
@@ -32,7 +32,9 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "dedupe": "node scripts/kit-dedupe.mjs",
+    "dedupe:apply": "node scripts/kit-dedupe.mjs --apply"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
