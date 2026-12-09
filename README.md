@@ -36,6 +36,7 @@ nothing is installed one package at a time.
 | `@tintinweb/pi-subagents` | `Agent` / `SubagentWorkflow` / result + steer tools | extension + skill |
 | `@lucascardozo/pi-edit-guard` | guards malformed edits before they land | extension |
 | `pi-web-access` | `web_search` / `fetch_content` / `source_check` and friends | extension |
+| `pi-context-view` | `/context` usage map and `/context injections` | extension |
 
 Skills are declared too, so a bundled package keeps the skills it shipped with — a `node_modules`
 resource path loads exactly the file it names, and nothing else.

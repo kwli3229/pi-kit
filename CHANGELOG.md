@@ -1,5 +1,21 @@
 # Changelog
 
+
+## [0.16.0] - 2026-12-09
+
+The kit bundles ten extensions and nothing says what they cost. `pi-context-view` is the measuring
+stick: it shows the context window by category and the injections — base prompt, tool definitions,
+each extension's contributions — that are otherwise invisible.
+
+- Added as a dependency and loaded as an extension: `pi-context-view`. `/context usage` draws the
+  map, `/context injections` shows what each bundled package actually adds, `/context config`
+  writes `~/.pi/agent/extensions/pi-context-view.json`.
+- It adds nothing to the model context and registers no tool, so it competes with nothing. Its four
+  peers are the `@earendil-works` packages the kit already declares; npm hoists them to one copy at
+  1.8.0 and the lockfile shrinks.
+- Nothing to dedupe: no personal or project install of it predates this, so the kit is the single
+  source from the start.
+
 ## [0.15.0] - 2026-12-08
 
 A bundled kit and the installs it supersedes collide: pi gives a tool name one owner and skips the

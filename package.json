@@ -1,6 +1,6 @@
 {
   "name": "pi-kit",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "One package for a whole pi setup: /core, and every extension and skill the setup runs on.",
   "license": "MIT",
   "keywords": [
@@ -20,7 +20,8 @@
       "./node_modules/pi-intercom/index.ts",
       "./node_modules/@tintinweb/pi-subagents/src/index.ts",
       "./node_modules/@lucascardozo/pi-edit-guard/index.ts",
-      "./node_modules/pi-web-access/dist"
+      "./node_modules/pi-web-access/dist",
+      "./node_modules/pi-context-view/src/index.ts"
     ],
     "skills": [
       "./skills",
@@ -53,6 +54,7 @@
     "@tintinweb/pi-subagents": "^0.26.3",
     "pi-better-edit": "^2.22.2",
     "pi-btw": "^0.9.0",
+    "pi-context-view": "^0.9.1",
     "pi-herdr-agents": "^3.12.1",
     "pi-herdr-bridge": "^0.1.0",
     "pi-intercom": "^0.19.0",
