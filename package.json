@@ -1,6 +1,6 @@
 {
   "name": "pi-kit",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "One package for a whole pi setup: /core, and every extension and skill the setup runs on.",
   "license": "MIT",
   "keywords": [
@@ -21,7 +21,8 @@
       "./node_modules/@tintinweb/pi-subagents/src/index.ts",
       "./node_modules/@lucascardozo/pi-edit-guard/index.ts",
       "./node_modules/pi-web-access/dist",
-      "./node_modules/pi-context-view/src/index.ts"
+      "./node_modules/pi-context-view/src/index.ts",
+      "./node_modules/@ff-labs/pi-fff/src/index.ts"
     ],
     "skills": [
       "./node_modules/pi-herdr-agents/skills",
@@ -48,6 +49,7 @@
     "typescript": "^5.9.0"
   },
   "dependencies": {
+    "@ff-labs/pi-fff": "^0.11.0",
     "@joelazar/pi-copy-block": "^1.1.0",
     "@lucascardozo/pi-edit-guard": "^0.15.0",
     "@tintinweb/pi-subagents": "^0.26.3",

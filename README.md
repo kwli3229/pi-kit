@@ -37,6 +37,7 @@ nothing is installed one package at a time.
 | `@lucascardozo/pi-edit-guard` | guards malformed edits before they land | extension |
 | `pi-web-access` | `web_search` / `fetch_content` / `source_check` and friends | extension |
 | `pi-context-view` | `/context` usage map and `/context injections` | extension |
+| `@ff-labs/pi-fff` | `ffgrep` / `fffind`, frecency-ranked search | extension |
 
 Skills are declared too, so a bundled package keeps the skills it shipped with — a `node_modules`
 resource path loads exactly the file it names, and nothing else.
@@ -63,7 +64,7 @@ source for the same kit — is *reported, not removed*, because which copy to ke
 exits non-zero so a script can gate on it. `pi remove` matches on the resolved path, so the script
 hands it absolute forms. The plan itself is `src/lib/dedupe.ts`, tested without pi or a disk.
 
-Packages outside the kit are left alone: `pi-ocr`, `@ff-labs/pi-fff` and `pi-rtk-optimizer` are
+Packages outside the kit are left alone: `pi-ocr` and `pi-rtk-optimizer` are
 deliberately not bundled, so a personal install of them stands.
 
 **Peer ranges.** Host-provided packages — `@earendil-works/pi-ai`, `pi-agent-core`,

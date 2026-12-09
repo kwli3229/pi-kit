@@ -1,6 +1,22 @@
 # Changelog
 
 
+## [0.18.0] - 2026-12-09
+
+The kit called itself the setup and left the second-most-used tools outside it. Across 170 sessions
+`ffgrep` took 1544 calls and `fffind` 252 — behind only `bash`, `read` and `edit` — and both came
+from a personal `npm:@ff-labs/pi-fff` install the kit never mentioned. A fresh machine got the kit
+and lost them.
+
+- Added as a dependency and loaded as an extension: `@ff-labs/pi-fff`. It ships no skills, so the
+  `skills` list is untouched.
+- `npm:@ff-labs/pi-fff` left `~/.pi/agent/settings.json` in the same step, through
+  `npm run dedupe:apply`. Both copies register `ffgrep` and `fffind`, and a tool name has one owner:
+  pi would have skipped one with an error at startup.
+- The version is pinned by the kit now. `@ff-labs/fff-node` declares nine platform binaries as
+  `optionalDependencies`, so a peer on another architecture pulls its own — 11 MiB for
+  `fff-bin-linux-x64-gnu` here — and nothing is baked into the lockfile.
+
 ## [0.17.0] - 2026-12-09
 
 `skills/orgwriter` described a delegation that never arrived: it fires "when orgagent delegates
