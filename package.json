@@ -1,6 +1,6 @@
 {
   "name": "pi-kit",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "description": "One package for a whole pi setup: /core, and every extension and skill the setup runs on.",
   "license": "MIT",
   "keywords": [

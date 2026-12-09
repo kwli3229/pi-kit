@@ -1,6 +1,23 @@
 # Changelog
 
 
+## [0.19.0] - 2026-12-09
+
+fff warns when pi starts from the home directory: indexing there means indexing everything under
+`$HOME`, and it offers three ways to stop. The kit now picks one, so the answer is the setup's
+rather than a per-session decision.
+
+- `src/extensions/fff-defaults.ts` writes `enableHomeDirScanning: false` into `pi-fff.json` in the
+  agent dir when the key is absent. fff's own schema default for that key is `true`.
+- It is a default, not an override: a value the user set is never rewritten either way, every other
+  key is preserved (fff rejects an unknown key outright), and a config that is not valid JSON is
+  left alone rather than rewritten, since fff refuses it and a silent fix would bury the error.
+- The plan is `src/lib/fff-defaults.ts` — pure, like `dedupe.ts` — so `test/fff-defaults.test.ts`
+  covers creation, merge, user-set and unreadable without a disk. The extension does the I/O and
+  never throws: a config it cannot write is one warning, not a failed registration.
+- `PI_CODING_AGENT_DIR` is honoured, matching how fff resolves its own data dir, and the write is
+  a rename so an interrupted one leaves the old file rather than a half config.
+
 ## [0.18.0] - 2026-12-09
 
 The kit called itself the setup and left the second-most-used tools outside it. Across 170 sessions

@@ -78,7 +78,8 @@ The kit keeps the parts of a setup that are yours, not a vendor's, next to the c
 
 ```text
 src/commands/    slash commands, including /core
-src/extensions/  extensions written for this setup — today: taskpad (the taskpad tool, /tasks)
+src/extensions/  extensions written for this setup — taskpad (the taskpad tool, /tasks),
+                  fff-defaults (no home-directory scan; see below)
 ```
 
 `src/` is declared in the manifest, so it loads wherever the kit is installed and travels with it.
@@ -87,6 +88,25 @@ Two things stay outside on purpose:
 - `~/.pi/agent/extensions/herdr-agent-state.ts` — Herdr installs it and overwrites it on update.
 - `~/.pi/agent/skills/ax` — a symlink into `~/.agents/skills/ax`, shared with other agents. Copying
   it here would fork a skill that is meant to have one copy.
+
+### No home-directory scan
+
+`src/extensions/fff-defaults.ts` writes `enableHomeDirScanning: false` into `pi-fff.json` in the
+agent dir, so a session launched from `$HOME` does not index everything under it. fff's own default
+for that key is `true`, and it warns about the consequence and offers three ways out; the kit takes
+one of them instead of leaving the warning as the setup's answer.
+
+It is a default, not an override:
+
+- A value you set is never rewritten, `true` or `false`.
+- Every other key in the file is preserved — fff rejects an unknown key outright, so the merge only
+  ever adds the one.
+- A file that is not valid JSON is left alone rather than rewritten, because fff refuses it anyway
+  and a silent fix would bury the error.
+
+The write happens when the extension loads, so it lands on the session after the first.
+`PI_CODING_AGENT_DIR` is honoured, matching how fff resolves its own data dir. The plan is
+`src/lib/fff-defaults.ts`, pure, so `test/fff-defaults.test.ts` covers it without a disk.
 
 ## Install
 
@@ -181,8 +201,8 @@ take text and image, so a stack serving video or audio loses those.
 
 ```text
 src/commands/   one file per slash command; each default-exports a register function
-src/extensions/ extensions written for this setup — taskpad
-src/lib/        client (HTTP), stacks (pure domain logic), cache (TTL), config (env), dedupe
+src/extensions/ extensions written for this setup — taskpad, fff-defaults
+src/lib/        client (HTTP), stacks (pure), cache (TTL), config (env), dedupe, fff-defaults
 src/define.ts   defineCommand(): registration boilerplate and error handling
 scripts/        kit-dedupe.mjs: retire the installs the kit supersedes
 test/           node:test; lib modules are pure, so no pi runtime or server needed
