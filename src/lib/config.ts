@@ -2,9 +2,10 @@
  * Environment-driven settings, resolved once per process.
  *
  * Everything has a working default. The base URL is a candidate chain, tried in order: an
- * explicit env URL, then PI_KIT_FLUX3_HOST, then the server's MagicDNS name, then this
- * machine's tailnet address, then loopback. The MagicDNS name is what makes a clone on
- * another tailnet machine work with nothing set — see DEFAULT_SERVER_HOST.
+ * explicit env URL, then PI_KIT_FLUX3_HOST, then the server's MagicDNS name, then the server's
+ * tailnet address, then this machine's tailnet address, then loopback. The name is what makes a
+ * clone on another tailnet machine work with nothing set — see DEFAULT_SERVER_HOST — and the
+ * address behind it is what works when that machine's Tailscale is not handling DNS.
  */
 
 import { networkInterfaces } from "node:os";
@@ -29,6 +30,18 @@ const DEFAULT_PORT = 3333;
  * /etc/hosts maps its short name to loopback. Override with PI_KIT_FLUX3_BASE.
  */
 export const DEFAULT_SERVER_HOST = "ymarch.taildec51.ts.net";
+
+/**
+ * The server's tailnet address, as a default rather than a discovery result.
+ *
+ * The MagicDNS name above leads, so an address change recovers on its own — but a peer whose
+ * Tailscale is not handling DNS cannot resolve the name at all, and the two candidates behind it
+ * are dead there: the server binds its tailnet address, so loopback refuses even on the server
+ * itself, and `tailscaleIpv4()` reports the *local* machine, which on a peer is not the server.
+ * Naming the address is what makes such a peer work with nothing set. Override with
+ * PI_KIT_FLUX3_BASE, or fix DNS; this goes stale if the server's tailnet address changes.
+ */
+export const DEFAULT_SERVER_IP = "100.64.235.68";
 const DEFAULT_TIMEOUT_MS = 930_000; // flux3 core switches allow 900s; leave slack
 const DEFAULT_CATALOG_TTL_MS = 30_000;
 
@@ -85,6 +98,8 @@ export function baseCandidates(options: BaseUrlOptions = {}): string[] {
   if (host) push(hostBase(host, port));
 
   push(hostBase(DEFAULT_SERVER_HOST, port));
+
+  push(hostBase(DEFAULT_SERVER_IP, port));
 
   const discovered = options.discovered === null ? undefined : (options.discovered ?? tailscaleIpv4());
   if (discovered) push(`http://${discovered}:${port}`);

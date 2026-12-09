@@ -135,8 +135,10 @@ the tailnet. The kit keeps a **chain of base URLs** and tries them in order unti
 2. `PI_KIT_FLUX3_HOST`, when set
 3. the server's MagicDNS name, `http://ymarch.taildec51.ts.net:3333` — the default that makes a
    clone anywhere on the tailnet work untouched
-4. this machine's own tailnet address, discovered from its interfaces
-5. `http://127.0.0.1:3333`
+4. the server's tailnet address, `http://100.64.235.68:3333` — `DEFAULT_SERVER_IP`, for a machine
+   whose Tailscale is not handling DNS, so the name above cannot resolve
+5. this machine's own tailnet address, discovered from its interfaces
+6. `http://127.0.0.1:3333`
 
 The first that answers is cached for the process. Only a refused or unresolvable connection moves
 the chain on; a slow server is reported as a timeout instead of being walked past. When nothing
@@ -154,11 +156,16 @@ No subprocesses: the kit is node `fetch` against the same HTTP API `flux3 core` 
 
 ## Using pi from another machine
 
-The server binds its tailnet address, not loopback, so `127.0.0.1` never answers from a peer. That
-is why the chain leads with the MagicDNS name rather than an IP: a clone on any tailnet machine
-resolves the same name, with nothing set, and keeps working if the server's tailnet IP changes.
-If MagicDNS is off on the peer, the chain falls through to the discovered address and loopback,
-and the failure message shows what was tried.
+The server binds its tailnet address, not loopback, so `127.0.0.1` never answers — not from a peer,
+and not on the server itself. The chain therefore leads with the MagicDNS name: a clone on any
+tailnet machine resolves it with nothing set, and it follows the server if the address changes.
+
+The address behind it, `DEFAULT_SERVER_IP`, is for the peer whose Tailscale is not handling DNS and
+so cannot resolve that name. The two candidates further back are weak there by construction —
+`tailscaleIpv4()` reports the *local* machine, which on a peer is not the server, and loopback is
+dead as above — so naming the address is what makes such a machine work. It goes stale if the
+server's tailnet address changes; fix DNS, or set `PI_KIT_FLUX3_BASE`, rather than editing it. When
+nothing answers, the failure message names every address tried.
 
 ## Loading the core on a machine with no `models.json`
 

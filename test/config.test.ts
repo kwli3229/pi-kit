@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_SERVER_HOST, baseCandidates, baseUrl, loadConfig } from "../src/lib/config.ts";
+import {
+  DEFAULT_SERVER_HOST,
+  DEFAULT_SERVER_IP,
+  baseCandidates,
+  baseUrl,
+  loadConfig,
+} from "../src/lib/config.ts";
 
 describe("baseUrl", () => {
   it("prefers PI_KIT_FLUX3_BASE, then FLUX3_BASE_URL", () => {
@@ -53,6 +59,7 @@ describe("baseCandidates", () => {
     assert.deepEqual(baseCandidates({ env: { PI_KIT_FLUX3_HOST: "flux.test:4000" }, discovered: null }), [
       "http://flux.test:4000",
       `http://${DEFAULT_SERVER_HOST}:3333`,
+      `http://${DEFAULT_SERVER_IP}:3333`,
       "http://127.0.0.1:3333",
     ]);
     assert.deepEqual(
@@ -61,13 +68,36 @@ describe("baseCandidates", () => {
         port: 3333,
         discovered: DEFAULT_SERVER_HOST,
       }),
-      [`http://${DEFAULT_SERVER_HOST}:3333`, "http://127.0.0.1:3333"],
+      [`http://${DEFAULT_SERVER_HOST}:3333`, `http://${DEFAULT_SERVER_IP}:3333`, "http://127.0.0.1:3333"],
     );
   });
+
+  it("names the server's address behind the MagicDNS name, so a peer without DNS still works", () => {
+    const bases = baseCandidates({ env: {}, discovered: "100.99.1.2" });
+    assert.deepEqual(bases, [
+      `http://${DEFAULT_SERVER_HOST}:3333`,
+      `http://${DEFAULT_SERVER_IP}:3333`,
+      "http://100.99.1.2:3333",
+      "http://127.0.0.1:3333",
+    ]);
+    // The name leads so an address change recovers by itself; the address is only the second.
+    assert.equal(bases[0], `http://${DEFAULT_SERVER_HOST}:3333`);
+  });
+
+  it("does not repeat the address when it is this machine's own tailnet address", () => {
+    const bases = baseCandidates({ env: {}, discovered: DEFAULT_SERVER_IP });
+    assert.deepEqual(bases, [
+      `http://${DEFAULT_SERVER_HOST}:3333`,
+      `http://${DEFAULT_SERVER_IP}:3333`,
+      "http://127.0.0.1:3333",
+    ]);
+  });
+
 
   it("skips discovery when asked and still ends at loopback", () => {
     assert.deepEqual(baseCandidates({ env: {}, discovered: null }), [
       `http://${DEFAULT_SERVER_HOST}:3333`,
+      `http://${DEFAULT_SERVER_IP}:3333`,
       "http://127.0.0.1:3333",
     ]);
   });

@@ -1,6 +1,24 @@
 # Changelog
 
 
+## [0.20.0] - 2026-12-09
+
+A peer on the tailnet can only ever be reached by the MagicDNS name, and that is one candidate out
+of five. Measured on the server: it binds `100.64.235.68:3333` and nothing else, so
+`http://127.0.0.1:3333` refuses **there too**, and `tailscaleIpv4()` reports the local machine — on
+a peer, the peer. So if that machine's Tailscale is not handling DNS, the chain has nothing left to
+walk and `/core` fails with three dead addresses behind it.
+
+- `DEFAULT_SERVER_IP = "100.64.235.68"`, pushed fourth: behind the MagicDNS name, so an address
+  change still recovers by itself, and ahead of discovery and loopback, both of which are weak on a
+  peer. A peer whose DNS is off now works with nothing set.
+- Deduplicated against discovery, so the server itself does not list the address twice — two tests
+  cover that, one for a peer's address and one for its own.
+- The name still leads, and the constant is documented as what it is: a default that goes stale if
+  the server's tailnet address changes. Fix DNS or set `PI_KIT_FLUX3_BASE` rather than editing it.
+- README: the chain is six entries, and "Using pi from another machine" no longer claims the
+  fallbacks rescue a peer without DNS — they do not.
+
 ## [0.19.0] - 2026-12-09
 
 fff warns when pi starts from the home directory: indexing there means indexing everything under
