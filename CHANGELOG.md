@@ -1,6 +1,20 @@
 # Changelog
 
 
+## [0.17.0] - 2026-12-09
+
+`skills/orgwriter` described a delegation that never arrived: it fires "when orgagent delegates
+writing craft to it", and `orgagent` is nowhere — not in the kit, not in a personal install, not in
+any project. The skill was a description line in every session's skill list pointing at nothing.
+
+- Removed `skills/orgwriter/` and the `./skills` declaration. `src/` is the kit's own resource now;
+  the four `node_modules` skill paths are untouched, so bundled packages still keep the skills they
+  shipped with.
+- The manifest test only checks declared paths that exist, so a dangling `./skills` would have kept
+  passing here and failed on a fresh clone, where git has no empty directory to carry. Removing the
+  declaration is what makes the two agree.
+- Re-add a `skills/` declaration when the kit ships a skill of its own again.
+
 ## [0.16.0] - 2026-12-09
 
 The kit bundles ten extensions and nothing says what they cost. `pi-context-view` is the measuring

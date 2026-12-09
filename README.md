@@ -78,11 +78,10 @@ The kit keeps the parts of a setup that are yours, not a vendor's, next to the c
 ```text
 src/commands/    slash commands, including /core
 src/extensions/  extensions written for this setup — today: taskpad (the taskpad tool, /tasks)
-skills/          skills written for this setup — today: orgwriter
 ```
 
-Both directories are declared in the manifest, so they load wherever the kit is installed and travel
-with it. Two things stay outside on purpose:
+`src/` is declared in the manifest, so it loads wherever the kit is installed and travels with it.
+Two things stay outside on purpose:
 
 - `~/.pi/agent/extensions/herdr-agent-state.ts` — Herdr installs it and overwrites it on update.
 - `~/.pi/agent/skills/ax` — a symlink into `~/.agents/skills/ax`, shared with other agents. Copying
@@ -184,7 +183,6 @@ src/commands/   one file per slash command; each default-exports a register func
 src/extensions/ extensions written for this setup — taskpad
 src/lib/        client (HTTP), stacks (pure domain logic), cache (TTL), config (env), dedupe
 src/define.ts   defineCommand(): registration boilerplate and error handling
-skills/         skills written for this setup — orgwriter
 scripts/        kit-dedupe.mjs: retire the installs the kit supersedes
 test/           node:test; lib modules are pure, so no pi runtime or server needed
 ```

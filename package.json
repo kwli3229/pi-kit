@@ -1,6 +1,6 @@
 {
   "name": "pi-kit",
-  "version": "0.16.0",
+  "version": "0.17.0",
   "description": "One package for a whole pi setup: /core, and every extension and skill the setup runs on.",
   "license": "MIT",
   "keywords": [
@@ -24,7 +24,6 @@
       "./node_modules/pi-context-view/src/index.ts"
     ],
     "skills": [
-      "./skills",
       "./node_modules/pi-herdr-agents/skills",
       "./node_modules/pi-btw/skills",
       "./node_modules/pi-intercom/skills",
